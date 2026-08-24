@@ -14,14 +14,6 @@ public interface ChatMapper {
     @Mapping(target = "sender", ignore = true)
     @Mapping(target = "receiver", ignore = true)
     @Mapping(target = "match", ignore = true)
-    @Mapping(target = "chatId", ignore = true)
-    @Mapping(target = "date", ignore = true)
-    @Mapping(target = "active", ignore = true)
     Chat convertCreateToChat(ChatCreateDto dto);
-
-    @Mapping(target = "active", ignore = true)
-    @Mapping(target = "match", ignore = true)
-    Chat convertReadToChat(ChatReadDto dto);
-
     ChatReadDto convertChatToRead(Chat chat);
 }

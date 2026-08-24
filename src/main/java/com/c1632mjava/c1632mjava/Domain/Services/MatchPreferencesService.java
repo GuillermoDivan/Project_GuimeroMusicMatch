@@ -7,7 +7,7 @@ import jakarta.persistence.EntityNotFoundException;
 
 
 public interface MatchPreferencesService {
-    MatchPreferencesReadDto createMatchPreferences(Long userId, MatchPreferencesCreateDto matchPreferencesCreateDto);
+    MatchPreferencesReadDto createMatchPreferences(MatchPreferencesCreateDto matchPreferencesCreateDto);
     MatchPreferencesReadDto findPreferencesByUserId(Long id);
     MatchPreferencesReadDto updateMatchPreferences(MatchPreferencesUpdateDto matchPreferencesUpdateDto);
     Boolean toggleMatchPreferences(Long userId);

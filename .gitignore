@@ -170,14 +170,3 @@ sketch
 # Ignore all local history of files
 .history
 .ionide
-
-### MusicMatch local data ###
-*.xlsx
-.env
-.env.*
-!.env.example
-AGENTS.md
-**/AGENTS.md
-target/
-*.eml
-*.userlibraries

@@ -9,7 +9,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RequestMapping("/chats")
@@ -19,13 +18,11 @@ public class ChatController {
     private final ChatService chatService;
 
     @GetMapping("/{id}")
-    @PreAuthorize("@ownershipSecurity.isChatParticipant(authentication, #id)")
     public ResponseEntity<ChatReadDto> findById(@PathVariable Long id){
         return ResponseEntity.ok(this.chatService.findById(id));
     }
 
     @GetMapping("/users/{userId}")
-    @PreAuthorize("@ownershipSecurity.isUserOwner(authentication, #userId)")
     public ResponseEntity<Page<ChatReadDto>> findAllByUserId(@PageableDefault(size = 10) Pageable paging,
                                                              @PathVariable Long userId){
         return ResponseEntity.ok(this.chatService.findAllByUserId(userId, paging));
@@ -33,7 +30,6 @@ public class ChatController {
 
     // Only for tests (development)
     @PostMapping
-    @PreAuthorize("@ownershipSecurity.isUserOwner(authentication, #dto.senderId)")
     public ResponseEntity<Chat> create(@RequestBody ChatCreateDto dto){
         return ResponseEntity.status(HttpStatus.CREATED).body(this.chatService.create(dto));
     }

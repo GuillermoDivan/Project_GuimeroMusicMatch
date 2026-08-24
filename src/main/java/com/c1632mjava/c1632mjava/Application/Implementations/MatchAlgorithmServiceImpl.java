@@ -2,9 +2,16 @@ package com.c1632mjava.c1632mjava.Application.Implementations;
 
 import com.c1632mjava.c1632mjava.Domain.Dtos.Match.MatchCreateDto;
 import com.c1632mjava.c1632mjava.Domain.Dtos.Match.MatchReadDto;
+import com.c1632mjava.c1632mjava.Domain.Entities.AlgorithmResult;
+import com.c1632mjava.c1632mjava.Domain.Entities.MatchPreferences;
 import com.c1632mjava.c1632mjava.Domain.Repositories.UserRepository;
 import com.c1632mjava.c1632mjava.Domain.Services.MatchAlgorithmService;
+import com.c1632mjava.c1632mjava.Domain.Services.MatchPreferencesService;
 import com.c1632mjava.c1632mjava.Domain.Services.MatchService;
+import com.c1632mjava.c1632mjava.Domain.Services.UserService;
+import com.c1632mjava.c1632mjava.Infrastructure.Errors.UserNotFoundException;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -18,9 +25,10 @@ public class MatchAlgorithmServiceImpl implements MatchAlgorithmService {
 
     public final UserRepository userRepository;
     public final MatchService matchService;
+    public final ObjectMapper objectMapper;
 
     @Override
-    public List<MatchReadDto> generateAlgorithm(Long userId) {
+    public List<MatchReadDto> generateAlgorithm(Long userId) throws JsonProcessingException {
         List<MatchReadDto> result = new ArrayList<>();
         var matchCreateDtoLists = userRepository.generateAlgorithm(userId);
         for (var matchCreateLists : matchCreateDtoLists) {

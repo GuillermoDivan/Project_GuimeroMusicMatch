@@ -15,7 +15,11 @@ public interface MatchMapper {
     @Mapping(target = "matchId", ignore = true)
     @Mapping(target = "user1", ignore = true)
     @Mapping(target = "user2", ignore = true)
+    @Mapping(target = "dateOfMatch", ignore = true)
+    @Mapping(target = "active", ignore = true)
     Match convertCreateToMatch(MatchCreateDto createDto);
     MatchReadDto convertMatchToRead(Match match);
+
+    @Mapping(target = "active", ignore = true)
     Match convertReadToMatch(MatchReadDto readDto);
 }

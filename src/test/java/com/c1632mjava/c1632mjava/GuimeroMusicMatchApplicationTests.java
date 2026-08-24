@@ -4,7 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 
 @SpringBootTest
-class C1632MJavaApplicationTests {
+class GuimeroMusicMatchApplicationTests {
 
 	@Test
 	void contextLoads() {

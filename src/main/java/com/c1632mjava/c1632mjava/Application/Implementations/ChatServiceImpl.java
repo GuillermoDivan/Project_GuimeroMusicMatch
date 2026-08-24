@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.Optional;
 
 @Service
@@ -36,6 +37,9 @@ public class ChatServiceImpl implements ChatService {
         }
 
         Chat chat = this.chatMapper.convertCreateToChat(dto);
+        if (chat.getPreviousMessages() == null) {
+            chat.setPreviousMessages(new ArrayList<>());
+        }
         chat.setDate(LocalDateTime.now());
         chat.setActive(Boolean.TRUE);
 
@@ -95,7 +99,12 @@ public class ChatServiceImpl implements ChatService {
         Page<Chat> chats = this.chatRepository.findAllBySenderAndActiveIsTrueOrReceiverAndActiveIsTrue(user, user, paging);
 
         chats.forEach(chat -> {
-            chat.getPreviousMessages().add(chat.getLastMessage());
+            if (chat.getPreviousMessages() == null) {
+                chat.setPreviousMessages(new ArrayList<>());
+            }
+            if (chat.getLastMessage() != null) {
+                chat.getPreviousMessages().add(chat.getLastMessage());
+            }
         });
 
         return chats.map(this.chatMapper::convertChatToRead);

@@ -28,6 +28,8 @@ public class User implements Serializable, UserDetails {
 
     private String name;
     private String email;
+    @Column(unique = true)
+    private String spotifyId;
     private String password;
 
     @JsonFormat(pattern = "yyyy-MM-dd")
@@ -54,12 +56,13 @@ public class User implements Serializable, UserDetails {
     @Convert(converter = LongListConverter.class)
     private List<Long> bannedUsers;
 
+    @Builder.Default
     private boolean active = true;
 
     // UserDetails validations using JWT
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        return null;
+        return List.of();
     }
 
     @Override

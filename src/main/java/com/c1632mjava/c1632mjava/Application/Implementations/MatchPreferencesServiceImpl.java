@@ -18,10 +18,11 @@ public class MatchPreferencesServiceImpl implements MatchPreferencesService {
     private final MatchPreferencesMapper matchPreferencesMapper;
 
     @Override
-    public MatchPreferencesReadDto createMatchPreferences(
-            MatchPreferencesCreateDto matchPreferencesCreateDto) {
+    public MatchPreferencesReadDto createMatchPreferences(Long userId,
+                                                           MatchPreferencesCreateDto matchPreferencesCreateDto) {
         MatchPreferences matchPreferences = matchPreferencesMapper.
                 convertCreateToMatchPreferences(matchPreferencesCreateDto);
+        matchPreferences.setUserId(userId);
         matchPreferences.setActive(true);
         matchPreferences = matchPreferencesRepository.save(matchPreferences);
         return matchPreferencesMapper.convertMatchPreferencesToRead(matchPreferences);
@@ -59,7 +60,7 @@ public class MatchPreferencesServiceImpl implements MatchPreferencesService {
             newPreferences.setLongTermRelationship(
                     mPUpdateDto.longTermRelationship());
             newPreferences.setJustFriends(
-                    mPUpdateDto.longTermRelationship());
+                    mPUpdateDto.justFriends());
             newPreferences.setRightNow(
                     mPUpdateDto.rightNow());
             matchPreferencesRepository.save(newPreferences);

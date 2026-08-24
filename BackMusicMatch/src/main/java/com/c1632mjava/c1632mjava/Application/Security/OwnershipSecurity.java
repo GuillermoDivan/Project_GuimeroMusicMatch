@@ -25,6 +25,15 @@ public class OwnershipSecurity {
                 .orElse(false);
     }
 
+    public boolean hasLinkedSpotify(Authentication authentication) {
+        if (authentication == null) {
+            return false;
+        }
+        return userRepository.findByEmailIgnoreCase(authentication.getName())
+                .map(user -> user.isActive() && user.getSpotifyId() != null && !user.getSpotifyId().isBlank())
+                .orElse(false);
+    }
+
     public boolean isMatchParticipant(Authentication authentication, Long matchId) {
         if (authentication == null || matchId == null) {
             return false;

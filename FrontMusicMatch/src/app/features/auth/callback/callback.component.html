@@ -1,0 +1,17 @@
+<main>
+  <app-brand />
+  <section class="status-card" aria-live="polite">
+    @if (processing()) {
+      <div class="pulse" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <p class="eyebrow">SINCRONIZANDO EL RITMO</p>
+      <h1>Conectando con Spotify…</h1>
+      <p>No cierres esta ventana. Estamos preparando tu sesión de MusicMatch.</p>
+    } @else {
+      <span class="error-mark" aria-hidden="true">!</span>
+      <p class="eyebrow">LA CONEXIÓN SE INTERRUMPIÓ</p>
+      <h1>No hemos podido entrar.</h1>
+      <p class="error" role="alert">{{ errorMessage() }}</p>
+      <a routerLink="/auth/login">Volver a intentarlo</a>
+    }
+  </section>
+</main>

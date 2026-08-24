@@ -1,0 +1,20 @@
+:host { display: block; min-height: 100dvh; }
+.shell { min-height: 100dvh; display: grid; grid-template-columns: minmax(22rem, 1.08fr) minmax(25rem, .92fr); background: var(--paper); }
+.editorial { --brand-accent: #ff8d87; position: relative; min-height: 100dvh; padding: clamp(2rem, 5vw, 5rem); overflow: hidden; color: white; background: var(--ink); }
+.headline { position: relative; z-index: 2; max-width: 39rem; margin-top: clamp(6rem, 15vh, 10rem); }
+.eyebrow { margin: 0 0 1.4rem; color: #9dbfff; font-size: .74rem; font-weight: 800; letter-spacing: .22em; }
+h1 { margin: 0; max-width: 11ch; font-family: Georgia, "Times New Roman", serif; font-size: clamp(3rem, 5.5vw, 6.6rem); font-weight: 500; line-height: .92; letter-spacing: -.065em; }
+.intro { max-width: 31rem; margin: 2rem 0 0; color: #cbd3e4; font-size: clamp(1rem, 1.5vw, 1.25rem); line-height: 1.6; }
+.record { position: absolute; right: -10rem; bottom: -12rem; width: clamp(23rem, 36vw, 39rem); aspect-ratio: 1; border: 2px solid #39445e; border-radius: 50%; background: #111e3d; }
+.record::before, .record::after, .track { content: ""; position: absolute; border: 1px solid #39445e; border-radius: 50%; }
+.record::before { inset: 9%; }.record::after { inset: 23%; }.track-one { inset: 34%; }.track-two { inset: 42%; }
+.record-core { position: absolute; z-index: 2; inset: 39%; border-radius: 50%; background: var(--soft-red); }
+.meter { position: absolute; left: clamp(2rem, 5vw, 5rem); bottom: 3rem; z-index: 3; display: flex; align-items: end; gap: 6px; height: 4rem; }
+.meter i { display: block; width: 4px; background: var(--bright-blue); }
+.meter i:nth-child(3n) { background: var(--soft-red); }.meter i:nth-child(4n) { background: #9a62ff; }
+.content { display: flex; align-items: center; justify-content: center; padding: clamp(2rem, 6vw, 6rem); }
+.content > :not(.mobile-brand) { width: min(100%, 30rem); }
+.mobile-brand { display: none; }.compact .content { align-items: flex-start; padding-block: 3rem; }
+@media (max-width: 800px) {
+  .shell { display: block; }.editorial { display: none; }.content { min-height: 100dvh; display: block; padding: 1.5rem; }.mobile-brand { display: block; margin-bottom: 3rem; }
+}

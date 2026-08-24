@@ -1,27 +1,29 @@
 package com.c1632mjava.c1632mjava.Infrastructure.Controllers;
 
+import com.c1632mjava.c1632mjava.Application.Security.SpotifyLinkIntentService;
 import com.c1632mjava.c1632mjava.Application.Validations.AuthService;
 import com.c1632mjava.c1632mjava.Domain.Dtos.ArtistDto;
 import com.c1632mjava.c1632mjava.Domain.Dtos.AuthResponse;
 import com.c1632mjava.c1632mjava.Domain.Dtos.GenreDto;
 import com.c1632mjava.c1632mjava.Domain.Dtos.LoginDTO;
 import com.c1632mjava.c1632mjava.Domain.Dtos.RegistrationResponse;
+import com.c1632mjava.c1632mjava.Domain.Dtos.SpotifyLinkResponse;
 import com.c1632mjava.c1632mjava.Domain.Dtos.User.UserCreateDto;
 import com.c1632mjava.c1632mjava.Domain.Dtos.User.UserReadDto;
 import com.c1632mjava.c1632mjava.Domain.Dtos.User.UserUpdateDto;
+import com.c1632mjava.c1632mjava.Domain.Entities.User;
 import com.c1632mjava.c1632mjava.Domain.Services.UserService;
-import com.c1632mjava.c1632mjava.Infrastructure.Errors.UserAlreadyExistsException;
-import com.c1632mjava.c1632mjava.Infrastructure.Errors.UserNotFoundException;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.transaction.Transactional;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.jetbrains.annotations.NotNull;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -33,30 +35,25 @@ public class UserController {
 
     private final UserService userService;
     private final AuthService authService;
+    private final SpotifyLinkIntentService spotifyLinkIntentService;
 
     @PostMapping("/register")
-    @Transactional
     public ResponseEntity<RegistrationResponse> registerUser(@RequestBody @Valid
                                                               UserCreateDto userCreateDto){
-            if (userService.findUserByEmail(userCreateDto.email()) != null) {
-                throw new UserAlreadyExistsException(userCreateDto.email());
-            }
-        try{
-            return ResponseEntity.status(HttpStatus.CREATED).body(authService.register(userCreateDto));
-        }
-        catch (RuntimeException e){
-            return ResponseEntity.badRequest().build();
-        }
+        return ResponseEntity.status(HttpStatus.CREATED).body(authService.register(userCreateDto));
     }
 
     @PostMapping("/login")
-    public ResponseEntity<AuthResponse> loginUser(@NotNull @RequestBody
-                                                      @Valid LoginDTO data){
-        try{
-            return ResponseEntity.ok(authService.login(data));
-        }catch (UserNotFoundException e){
-           throw new UserNotFoundException(data.email());
-        }
+    public ResponseEntity<AuthResponse> loginUser(@RequestBody @Valid LoginDTO data){
+        return ResponseEntity.ok(authService.login(data));
+    }
+
+    @PostMapping("/spotify/link")
+    public ResponseEntity<SpotifyLinkResponse> linkSpotify(Authentication authentication,
+                                                           HttpServletResponse response) {
+        User user = (User) authentication.getPrincipal();
+        spotifyLinkIntentService.issue(user.getUserId(), response);
+        return ResponseEntity.ok(new SpotifyLinkResponse("/oauth2/authorization/spotify?mode=link"));
     }
 
     @PostMapping("/likedartists/{userId}")
@@ -96,7 +93,8 @@ public class UserController {
     @PutMapping("/id/{id}")
     @PreAuthorize("@ownershipSecurity.isUserOwner(authentication, #id) && #id == #userUpdateDto.userId")
     @Transactional
-    public ResponseEntity<UserReadDto> updateUser (@RequestBody @Valid
+    public ResponseEntity<UserReadDto> updateUser (@PathVariable("id") Long id,
+                                                   @RequestBody @Valid
                                                    UserUpdateDto userUpdateDto) {
         return ResponseEntity.ok(userService.updateUser(userUpdateDto));
     }

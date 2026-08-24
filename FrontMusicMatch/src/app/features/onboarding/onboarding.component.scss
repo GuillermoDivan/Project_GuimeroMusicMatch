@@ -1,0 +1,12 @@
+:host { display: block; min-height: 100dvh; background: #eef5ff; }
+main { min-height: 100dvh; padding: clamp(1.5rem, 5vw, 4.5rem); overflow: hidden; }
+header { display: flex; align-items: center; justify-content: space-between; }
+.logout { border: 0; padding: .65rem .2rem; color: var(--ink); background: transparent; font-weight: 750; text-decoration: underline; text-underline-offset: .3rem; cursor: pointer; }
+.hero { width: min(100%, 78rem); margin: clamp(4rem, 10vh, 8rem) auto 2rem; display: grid; grid-template-columns: 1.1fr .9fr; gap: clamp(3rem, 9vw, 9rem); align-items: center; }
+.eyebrow { color: var(--violet); font-size: .72rem; font-weight: 900; letter-spacing: .2em; }
+h1 { max-width: 10ch; margin: 1.2rem 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp(3.2rem, 7vw, 7rem); font-weight: 500; line-height: .88; letter-spacing: -.07em; }
+.intro { max-width: 42rem; margin: 1.6rem 0 2rem; color: var(--muted-blue); font-size: 1.05rem; line-height: 1.65; }
+.spotify-button { width: auto; min-width: min(100%, 23rem); }.security-note { max-width: 32rem; color: #64718b; font-size: .78rem; line-height: 1.5; }
+aside { position: relative; padding: clamp(2rem, 5vw, 4rem); color: white; background: var(--ink); box-shadow: 1.2rem 1.2rem 0 var(--soft-red); }
+.side-label { color: #9dbfff; font-size: .66rem; font-weight: 900; letter-spacing: .16em; }
+@media (max-width: 800px) { .hero { margin-top: 4rem; grid-template-columns: 1fr; gap: 3rem; }aside { box-shadow: .65rem .65rem 0 var(--soft-red); } }

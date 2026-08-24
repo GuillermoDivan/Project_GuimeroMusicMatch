@@ -5,19 +5,16 @@
 	<parent>
 		<groupId>org.springframework.boot</groupId>
 		<artifactId>spring-boot-starter-parent</artifactId>
-		<version>4.1.1</version>
+		<version>3.2.2</version>
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
-	<groupId>com.guimero.musicmatch</groupId>
-	<artifactId>guimero-music-match</artifactId>
+	<groupId>com.c16-32-m-java</groupId>
+	<artifactId>c16-32-m-java</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name>GuimeroMusicMatch</name>
-	<description>GuimeroMusicMatch backend</description>
+	<name>c16-32-m-java</name>
+	<description>Demo project for Spring Boot</description>
 	<properties>
-		<java.version>25</java.version>
-		<mapstruct.version>1.6.3</mapstruct.version>
-		<lombok.version>1.18.46</lombok.version>
-		<springdoc.version>3.1.0</springdoc.version>
+		<java.version>17</java.version>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -52,12 +49,7 @@
 		<dependency>
 			<groupId>org.mapstruct</groupId>
 			<artifactId>mapstruct</artifactId>
-			<version>${mapstruct.version}</version>
-		</dependency>
-		<dependency>
-			<groupId>me.paulschwarz</groupId>
-			<artifactId>spring-dotenv</artifactId>
-			<version>4.0.0</version>
+			<version>1.6.0.Beta1</version>
 		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
@@ -70,13 +62,7 @@
 		<dependency>
 			<groupId>org.projectlombok</groupId>
 			<artifactId>lombok</artifactId>
-			<version>${lombok.version}</version>
 			<optional>true</optional>
-		</dependency>
-		<dependency>
-			<groupId>org.springdoc</groupId>
-			<artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
-			<version>${springdoc.version}</version>
 		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
@@ -136,18 +122,17 @@
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-compiler-plugin</artifactId>
         <version>3.11.0</version>
-		<configuration>
-			<release>${java.version}</release>
-			<annotationProcessorPaths>
-				<path>
-					<groupId>org.mapstruct</groupId>
-					<artifactId>mapstruct-processor</artifactId>
-					<version>${mapstruct.version}</version>
+        <configuration>
+            <annotationProcessorPaths>
+                <path>
+                    <groupId>org.mapstruct</groupId>
+                    <artifactId>mapstruct-processor</artifactId>
+                    <version>1.5.5.Final</version>
                 </path>
                 <path>
                     <groupId>org.projectlombok</groupId>
                     <artifactId>lombok</artifactId>
-                    <version>${lombok.version}</version>
+                    <version>1.18.30</version>
                 </path>
                 <path>
                     <groupId>org.projectlombok</groupId>

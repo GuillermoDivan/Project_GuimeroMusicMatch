@@ -34,7 +34,7 @@ public class Chat implements Serializable {
 
     @Convert(converter = StringListConverter.class)
     @Column(name = "previous_messages")
-    private ArrayList<String> previousMessages;
+    private ArrayList<String> previousMessages = new ArrayList<>();
 
     @ManyToOne
     @JoinColumn(name = "sender_id")

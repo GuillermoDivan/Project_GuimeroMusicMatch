@@ -2,6 +2,7 @@ package com.c1632mjava.c1632mjava.Application.Validations;
 
 import com.c1632mjava.c1632mjava.Domain.Dtos.AuthResponse;
 import com.c1632mjava.c1632mjava.Domain.Dtos.LoginDTO;
+import com.c1632mjava.c1632mjava.Domain.Dtos.RegistrationResponse;
 import com.c1632mjava.c1632mjava.Domain.Dtos.User.UserCreateDto;
 import com.c1632mjava.c1632mjava.Domain.Dtos.User.UserReadDto;
 import com.c1632mjava.c1632mjava.Domain.Entities.User;
@@ -40,7 +41,7 @@ public class AuthService {
     }
 
     @Transactional
-    public AuthResponse register(UserCreateDto data) {
+    public RegistrationResponse register(UserCreateDto data) {
 
         User user = User.builder()
                 .email(data.email())
@@ -55,10 +56,7 @@ public class AuthService {
                 .build();
         user = userRepository.save(user);
 
-        return AuthResponse.builder()
-                .token(jwtService.getToken(user))
-                .userId(user.getUserId())
-                .build();
+        return new RegistrationResponse(user.getUserId());
     }
 
 }

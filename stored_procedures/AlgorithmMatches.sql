@@ -5,14 +5,28 @@ BEGIN
 
 SELECT loggedUserId AS user1, u.user_id AS user2, 
 
-(100 * ((SELECT COUNT(artists_artist_id) FROM users_artists WHERE user_user_id in (u.user_id, loggedUserId)) 
-       / 
-       (SELECT COUNT(artists_artist_id) FROM users_artists WHERE user_user_id in (loggedUserId)))) AS compatibility_percentage
+(COALESCE(
+    100.0 * (
+        SELECT COUNT(DISTINCT ua_logged.artists_artist_id)
+        FROM users_artists ua_logged
+        INNER JOIN users_artists ua_candidate
+            ON ua_candidate.artists_artist_id = ua_logged.artists_artist_id
+        WHERE ua_logged.user_user_id = loggedUserId
+          AND ua_candidate.user_user_id = u.user_id
+    ) /
+    NULLIF((
+        SELECT COUNT(DISTINCT ua_union.artists_artist_id)
+        FROM users_artists ua_union
+        WHERE ua_union.user_user_id IN (loggedUserId, u.user_id)
+    ), 0),
+    0
+)) AS compatibility_percentage
 
 
 FROM users u 
 
-WHERE 
+WHERE u.user_id <> loggedUserId
+    AND
     -- validacion edad
     (year(sysdate()) - year(u.birthdate) BETWEEN 
     (SELECT min_age FROM match_preferences mp WHERE mp.user_id = loggedUserId) AND 
@@ -45,10 +59,22 @@ AND ((SELECT right_now FROM match_preferences mp  WHERE mp.user_id = loggedUserI
 -- validacion de aqui y ahora
 
 -- validacion porcentajes de compatibilidad
-AND ((100 * ((SELECT COUNT(artists_artist_id) FROM users_artists WHERE user_user_id in (u.user_id, loggedUserId)) 
-       / 
-       (SELECT COUNT(artists_artist_id) FROM users_artists WHERE user_user_id in (loggedUserId)))) 
-     >=
+AND ((COALESCE(
+        100.0 * (
+            SELECT COUNT(DISTINCT ua_logged.artists_artist_id)
+            FROM users_artists ua_logged
+            INNER JOIN users_artists ua_candidate
+                ON ua_candidate.artists_artist_id = ua_logged.artists_artist_id
+            WHERE ua_logged.user_user_id = loggedUserId
+              AND ua_candidate.user_user_id = u.user_id
+        ) /
+        NULLIF((
+            SELECT COUNT(DISTINCT ua_union.artists_artist_id)
+            FROM users_artists ua_union
+            WHERE ua_union.user_user_id IN (loggedUserId, u.user_id)
+        ), 0),
+        0
+    )) >=
        (SELECT case compatibility_percentage
                 WHEN 'MELODIAS_GEMELAS' THEN 91
                 WHEN 'RITMO_PERFECTO' THEN 81
@@ -63,4 +89,4 @@ AND ((100 * ((SELECT COUNT(artists_artist_id) FROM users_artists WHERE user_user
 ;
 END$$
 
-DELIMITER ;generateAlgorithm
+DELIMITER ;

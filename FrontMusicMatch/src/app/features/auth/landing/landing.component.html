@@ -1,0 +1,24 @@
+<app-auth-shell>
+  <div class="auth-card landing-card">
+    <p class="kicker">MATCHING MUSICAL</p>
+    <h2>Encuentra a quien escucha como tú.</h2>
+    <p class="lead">
+      Conecta Spotify, compara tus artistas esenciales y descubre personas con una frecuencia compatible.
+    </p>
+
+    <button class="spotify-button" type="button" (click)="loginWithSpotify()">
+      <span class="spotify-icon" aria-hidden="true">♫</span>
+      Continuar con Spotify
+    </button>
+
+    <div class="local-access">
+      <p>También puedes empezar con una cuenta local y vincular Spotify después.</p>
+      <div class="actions">
+        <a class="primary-link" routerLink="/auth/registro">Crear cuenta</a>
+        <a class="secondary-link" routerLink="/auth/login">Ya tengo cuenta</a>
+      </div>
+    </div>
+
+    <p class="privacy-note">MusicMatch solo usa tus datos musicales para construir afinidades dentro de la aplicación.</p>
+  </div>
+</app-auth-shell>

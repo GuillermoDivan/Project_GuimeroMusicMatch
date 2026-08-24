@@ -13,6 +13,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/generatematches")
 @RequiredArgsConstructor
+@PreAuthorize("@ownershipSecurity.hasLinkedSpotify(authentication)")
 public class MatchAlgorithmController {
 
     public final MatchAlgorithmService matchAlgorithmService;

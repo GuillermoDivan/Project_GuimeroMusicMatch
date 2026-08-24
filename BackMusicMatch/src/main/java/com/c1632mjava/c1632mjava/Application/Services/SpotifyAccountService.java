@@ -4,6 +4,7 @@ import com.c1632mjava.c1632mjava.Domain.Entities.Artist;
 import com.c1632mjava.c1632mjava.Domain.Entities.User;
 import com.c1632mjava.c1632mjava.Domain.Repositories.ArtistRepository;
 import com.c1632mjava.c1632mjava.Domain.Repositories.UserRepository;
+import com.c1632mjava.c1632mjava.Infrastructure.Errors.SpotifyAuthenticationException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -11,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
@@ -23,27 +25,66 @@ public class SpotifyAccountService {
     private final PasswordEncoder passwordEncoder;
 
     @Transactional
-    public User synchronize(Map<String, Object> profile, Map<String, Object> topArtists) {
+    public User loginOrCreate(Map<String, Object> profile, Map<String, Object> topArtists) {
         String spotifyId = requiredString(profile, "id");
-        String email = requiredString(profile, "email");
+        String email = requiredString(profile, "email").trim().toLowerCase(Locale.ROOT);
 
-        User user = userRepository.findBySpotifyId(spotifyId)
-                .orElseGet(() -> userRepository.findByEmail(email).orElse(null));
+        User user = userRepository.findBySpotifyId(spotifyId).orElse(null);
+        if (user == null && userRepository.existsByEmailIgnoreCase(email)) {
+            throw new SpotifyAuthenticationException("spotify_link_required");
+        }
 
         if (user == null) {
             user = User.builder()
                     .spotifyId(spotifyId)
                     .email(email)
                     .password(passwordEncoder.encode(UUID.randomUUID().toString()))
-                    .active(true)
-                    .build();
+                     .active(true)
+                     .build();
+        } else if (!user.isActive()) {
+            throw new SpotifyAuthenticationException("account_inactive");
         }
 
-        user.setSpotifyId(spotifyId);
-        user.setEmail(email);
+        if (user.getEmail() == null) {
+            user.setEmail(email);
+        }
         user.setName(stringValue(profile.get("display_name")));
         user.setPhoto(firstImageUrl(profile.get("images")));
 
+        return saveWithArtists(user, topArtists);
+    }
+
+    @Transactional
+    public User link(Long userId, Map<String, Object> profile, Map<String, Object> topArtists) {
+        String spotifyId = requiredString(profile, "id");
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new SpotifyAuthenticationException("local_account_not_found"));
+        if (!user.isActive()) {
+            throw new SpotifyAuthenticationException("account_inactive");
+        }
+
+        User spotifyOwner = userRepository.findBySpotifyId(spotifyId).orElse(null);
+        if (spotifyOwner != null && !Objects.equals(spotifyOwner.getUserId(), userId)) {
+            throw new SpotifyAuthenticationException("spotify_already_linked");
+        }
+        if (user.getSpotifyId() != null && !spotifyId.equals(user.getSpotifyId())) {
+            throw new SpotifyAuthenticationException("local_account_already_linked");
+        }
+
+        user.setSpotifyId(spotifyId);
+        String spotifyName = stringValue(profile.get("display_name"));
+        String spotifyPhoto = firstImageUrl(profile.get("images"));
+        if (user.getName() == null || user.getName().isBlank()) {
+            user.setName(spotifyName);
+        }
+        if (user.getPhoto() == null || user.getPhoto().isBlank()) {
+            user.setPhoto(spotifyPhoto);
+        }
+
+        return saveWithArtists(user, topArtists);
+    }
+
+    private User saveWithArtists(User user, Map<String, Object> topArtists) {
         User savedUser = userRepository.save(user);
         synchronizeArtists(savedUser, topArtists);
         return userRepository.save(savedUser);

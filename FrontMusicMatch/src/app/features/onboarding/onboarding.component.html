@@ -1,0 +1,28 @@
+<main>
+  <header>
+    <app-brand />
+    <button class="logout" type="button" (click)="logout()">Cerrar sesión</button>
+  </header>
+
+  <section class="hero">
+    <div>
+      <p class="eyebrow">PRÓXIMA PISTA · ONBOARDING</p>
+      <h1>Tu perfil está a punto de sonar.</h1>
+      <p class="intro">Esta pantalla prepara la siguiente etapa. Antes de descubrir conexiones, vincularemos Spotify y completaremos tu perfil y preferencias.</p>
+      @if (errorMessage()) { <p class="server-error" role="alert">{{ errorMessage() }}</p> }
+      <button class="spotify-button" type="button" (click)="linkSpotify()" [disabled]="linking()">
+        <span class="spotify-icon" aria-hidden="true">♫</span>
+        {{ linking() ? 'Preparando Spotify…' : 'Vincular mi cuenta de Spotify' }}
+      </button>
+      <p class="security-note">La vinculación se realiza de forma segura en Spotify. MusicMatch no recibe tu contraseña.</p>
+    </div>
+    <aside aria-label="Pasos pendientes">
+      <span class="side-label">SESIÓN 01 / PREPARACIÓN</span>
+      <ol>
+        <li class="active"><b>01</b><div><strong>Conecta Spotify</strong><span>Tu universo musical, sin rellenarlo a mano.</span></div></li>
+        <li><b>02</b><div><strong>Completa tu perfil</strong><span>Tu identidad y la historia que quieres contar.</span></div></li>
+        <li><b>03</b><div><strong>Ajusta preferencias</strong><span>Decide qué conexiones quieres encontrar.</span></div></li>
+      </ol>
+    </aside>
+  </section>
+</main>

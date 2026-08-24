@@ -1,0 +1,57 @@
+import { Routes } from '@angular/router';
+import { authGuard } from './core/guards/auth.guard';
+import { guestGuard } from './core/guards/guest.guard';
+
+export const routes: Routes = [
+  {
+    path: '',
+    pathMatch: 'full',
+    canActivate: [guestGuard],
+    loadComponent: () =>
+      import('./features/auth/landing/landing.component').then(
+        (component) => component.LandingComponent,
+      ),
+    title: 'MusicMatch | Afinidad musical',
+  },
+  {
+    path: 'auth/login',
+    canActivate: [guestGuard],
+    loadComponent: () =>
+      import('./features/auth/login/login.component').then((component) => component.LoginComponent),
+    title: 'Entrar | MusicMatch',
+  },
+  {
+    path: 'auth/registro',
+    canActivate: [guestGuard],
+    loadComponent: () =>
+      import('./features/auth/register/register.component').then(
+        (component) => component.RegisterComponent,
+      ),
+    title: 'Crear cuenta | MusicMatch',
+  },
+  {
+    path: 'auth/callback',
+    loadComponent: () =>
+      import('./features/auth/callback/callback.component').then(
+        (component) => component.CallbackComponent,
+      ),
+    title: 'Conectando | MusicMatch',
+  },
+  {
+    path: 'onboarding',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/onboarding/onboarding.component').then(
+        (component) => component.OnboardingComponent,
+      ),
+    title: 'Primeros pasos | MusicMatch',
+  },
+  {
+    path: '**',
+    loadComponent: () =>
+      import('./shared/not-found/not-found.component').then(
+        (component) => component.NotFoundComponent,
+      ),
+    title: 'Página no encontrada | MusicMatch',
+  },
+];

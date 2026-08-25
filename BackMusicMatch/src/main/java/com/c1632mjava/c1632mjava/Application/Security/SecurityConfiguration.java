@@ -1,11 +1,14 @@
 package com.c1632mjava.c1632mjava.Application.Security;
 
 import com.c1632mjava.c1632mjava.Application.Filters.JwtAuthenticationFilter;
-import jakarta.servlet.http.HttpServletResponse;
+import com.c1632mjava.c1632mjava.Infrastructure.Errors.ApiError;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -21,6 +24,9 @@ import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import java.util.List;
+import java.time.OffsetDateTime;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
 @Configuration
 @RequiredArgsConstructor
@@ -33,6 +39,7 @@ public class SecurityConfiguration {
     private final SpotifyOAuthSuccessHandler spotifyOAuthSuccessHandler;
     private final SpotifyLinkIntentService spotifyLinkIntentService;
     private final SpotifyAuthorizationRequestResolver spotifyAuthorizationRequestResolver;
+    private final ObjectMapper objectMapper;
 
     @Value("${app.cors.allowed-origin:http://localhost:4200}")
     private String allowedOrigin;
@@ -48,7 +55,8 @@ public class SecurityConfiguration {
                         authRequest.requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                                 .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs", "/v3/api-docs/**", "/error", "/media/**").permitAll()
                                 .requestMatchers("/oauth2/**", "/login/**").permitAll()
-                                .requestMatchers("/users/register").permitAll()
+                                 .requestMatchers("/users/register").permitAll()
+                                 .requestMatchers("/users/reactivate").permitAll()
                                 .requestMatchers("/ws/**").permitAll()
                                 .requestMatchers("/users/login").permitAll()
                                 .anyRequest().authenticated()
@@ -58,11 +66,11 @@ public class SecurityConfiguration {
                         sessionManager.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authenticationProvider(authProvider)
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
-                .exceptionHandling(exceptions -> exceptions
-                        .authenticationEntryPoint((request, response, exception) ->
-                                response.sendError(HttpServletResponse.SC_UNAUTHORIZED))
-                        .accessDeniedHandler((request, response, exception) ->
-                                response.sendError(HttpServletResponse.SC_FORBIDDEN)))
+                 .exceptionHandling(exceptions -> exceptions
+                         .authenticationEntryPoint((request, response, exception) ->
+                                 writeSecurityError(request, response, HttpStatus.UNAUTHORIZED, "La autenticación es requerida."))
+                         .accessDeniedHandler((request, response, exception) ->
+                                 writeSecurityError(request, response, HttpStatus.FORBIDDEN, "No tienes permisos para realizar esta acción.")))
                  .oauth2Login(oauth -> oauth
                           .authorizationEndpoint(endpoint -> endpoint
                                   .authorizationRequestResolver(spotifyAuthorizationRequestResolver))
@@ -89,5 +97,16 @@ public class SecurityConfiguration {
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", corsConfiguration);
         return source;
+    }
+
+    private void writeSecurityError(HttpServletRequest request,
+                                    HttpServletResponse response,
+                                    HttpStatus status,
+                                    String message) throws java.io.IOException {
+        response.setStatus(status.value());
+        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        response.setCharacterEncoding(java.nio.charset.StandardCharsets.UTF_8.name());
+        objectMapper.writeValue(response.getWriter(), new ApiError(
+                OffsetDateTime.now(), status.value(), status.getReasonPhrase(), message, request.getRequestURI()));
     }
 }

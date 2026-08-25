@@ -32,6 +32,9 @@ public class Chat implements Serializable {
     @Column(name = "active")
     private Boolean active;
 
+    @Column(name = "active_before_user_deactivation")
+    private Boolean activeBeforeUserDeactivation = false;
+
     @Convert(converter = StringListConverter.class)
     @Column(name = "previous_messages")
     private ArrayList<String> previousMessages = new ArrayList<>();

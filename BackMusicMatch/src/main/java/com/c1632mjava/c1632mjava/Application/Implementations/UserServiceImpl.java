@@ -5,7 +5,6 @@ import com.c1632mjava.c1632mjava.Domain.Dtos.Mappers.*;
 import com.c1632mjava.c1632mjava.Domain.Dtos.User.*;
 import com.c1632mjava.c1632mjava.Domain.Entities.*;
 import com.c1632mjava.c1632mjava.Domain.Repositories.*;
-import com.c1632mjava.c1632mjava.Domain.Services.MatchPreferencesService;
 import com.c1632mjava.c1632mjava.Domain.Services.UserService;
 import com.c1632mjava.c1632mjava.Infrastructure.Errors.MatchNotFoundException;
 import com.c1632mjava.c1632mjava.Infrastructure.Errors.UserNotFoundException;
@@ -13,6 +12,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -27,8 +28,10 @@ public class UserServiceImpl implements UserService {
     private final ArtistMapper artistMapper;
     private final GenreRepository genreRepository;
     private final GenreMapper genreMapper;
-    private final MatchPreferencesService matchPreferencesService;
     private final MatchRepository matchRepository;
+    private final ChatRepository chatRepository;
+    private final MatchPreferencesRepository matchPreferencesRepository;
+    private final PasswordEncoder passwordEncoder;
 
 
     @Override
@@ -64,13 +67,16 @@ public class UserServiceImpl implements UserService {
                 user.setName(userUpdateDto.name());
             }
 
-            /*TODO. UPDATE PASSWORD LOGIC MISSING! REQUIRES ENCODING!*/
+            if (userUpdateDto.password() != null && !userUpdateDto.password().isBlank()) {
+                user.setPassword(passwordEncoder.encode(userUpdateDto.password()));
+            }
 
             if (userUpdateDto.birthdate() != null) {
                 user.setBirthdate(userUpdateDto.birthdate());
             }
 
             if (userUpdateDto.photo() != null) {
+                validatePhotoReference(userUpdateDto.photo());
                 user.setPhoto(userUpdateDto.photo());
             }
 
@@ -100,13 +106,43 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    @Transactional
     public Boolean toggleUser(Long id)
             throws UserNotFoundException {
         User userToToggle = this.userRepository.findById(id)
                 .orElseThrow(() -> new UserNotFoundException(id));
-        userToToggle.setActive(!userToToggle.isActive());
+        boolean activating = !userToToggle.isActive();
+        userToToggle.setActive(activating);
         this.userRepository.save(userToToggle);
-        matchPreferencesService.toggleMatchPreferences(id);
+        matchPreferencesRepository.findByUserId(id).ifPresent(preferences -> {
+            preferences.setActive(activating);
+            matchPreferencesRepository.save(preferences);
+        });
+
+        List<Match> matches = matchRepository.findAllByUser1OrUser2(userToToggle, userToToggle);
+        for (Match match : matches) {
+            if (!activating) {
+                if (Boolean.TRUE.equals(match.getActive())) {
+                    match.setActiveBeforeUserDeactivation(true);
+                    match.setActive(false);
+                    if (match.getChat() != null) {
+                        match.getChat().setActiveBeforeUserDeactivation(true);
+                        match.getChat().setActive(false);
+                        chatRepository.save(match.getChat());
+                    }
+                }
+            } else if (Boolean.TRUE.equals(match.getActiveBeforeUserDeactivation())
+                    && match.getUser1().isActive() && match.getUser2().isActive()) {
+                match.setActive(true);
+                match.setActiveBeforeUserDeactivation(false);
+                if (match.getChat() != null) {
+                    match.getChat().setActive(true);
+                    match.getChat().setActiveBeforeUserDeactivation(false);
+                    chatRepository.save(match.getChat());
+                }
+            }
+            matchRepository.save(match);
+        }
         return userToToggle.isActive();
     }
 
@@ -153,45 +189,42 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    @Transactional
     public boolean banUser (Long banningUserId, Long matchId)
             throws MatchNotFoundException, UserNotFoundException{
-        UserReadDto loggedUser = findUserById(banningUserId); //Reemplazar luego por el user logueado.
+        User loggedUser = userRepository.findById(banningUserId)
+                .orElseThrow(() -> new UserNotFoundException(banningUserId));
         Match matchToBan = matchRepository.findById(matchId)
                 .orElseThrow( () -> new MatchNotFoundException(matchId));
         Long bannedUserId = 0L;
-        if (matchToBan.getUser1().getUserId().equals(loggedUser.userId())) {
+        if (matchToBan.getUser1().getUserId().equals(loggedUser.getUserId())) {
             bannedUserId = matchToBan.getUser2().getUserId();
         }
-        if (matchToBan.getUser2().getUserId().equals(loggedUser.userId())) {
+        if (matchToBan.getUser2().getUserId().equals(loggedUser.getUserId())) {
             bannedUserId = matchToBan.getUser1().getUserId();
         }
-        //TODO. Estas validaciones deberían hacerse aparte y sólo llamarse acá, para mejorar lectura.
-        //En concreto, los casos falsos son: 1° el user logged no corresponde a ninguno de los user matched.
-        //2° El match ya se encuentra inactivo (fue bloqueado antes).
-        if (!matchToBan.getUser1().getUserId().equals(loggedUser.userId())
-                && !matchToBan.getUser2().getUserId().equals(loggedUser.userId())) {
-            throw new UserNotFoundException(loggedUser.userId());
+        if (!matchToBan.getUser1().getUserId().equals(loggedUser.getUserId())
+                && !matchToBan.getUser2().getUserId().equals(loggedUser.getUserId())) {
+            throw new UserNotFoundException(loggedUser.getUserId());
         }
-        if (!matchToBan.getActive()) {
+        if (Boolean.FALSE.equals(matchToBan.getActive())) {
             throw new MatchNotFoundException(matchId);
         }
 
-        User userToUpdate = userMapper.convertReadToUser(loggedUser);
-
-        if(userToUpdate.getBannedUsers() != null){
-            if (!userToUpdate.getBannedUsers().contains(bannedUserId)) {
-                matchToBan.setActive(false);
-                matchRepository.save(matchToBan);
-                userToUpdate.getBannedUsers().add(bannedUserId);
-                userRepository.save(userToUpdate);
-            }
-        } else {
-            List<Long> idList = new ArrayList<>();
-            idList.add(bannedUserId);
-            userToUpdate.setBannedUsers(idList);
+        if (loggedUser.getBannedUsers() == null) {
+            loggedUser.setBannedUsers(new ArrayList<>());
+        }
+        if (!loggedUser.getBannedUsers().contains(bannedUserId)) {
             matchToBan.setActive(false);
+            matchToBan.setActiveBeforeUserDeactivation(false);
+            if (matchToBan.getChat() != null) {
+                matchToBan.getChat().setActive(false);
+                matchToBan.getChat().setActiveBeforeUserDeactivation(false);
+                chatRepository.save(matchToBan.getChat());
+            }
+            loggedUser.getBannedUsers().add(bannedUserId);
             matchRepository.save(matchToBan);
-            userRepository.save(userToUpdate);
+            userRepository.save(loggedUser);
         }
         return true;
     }
@@ -200,7 +233,7 @@ public class UserServiceImpl implements UserService {
     public List <UserReadDto> findAllBannedByUserId(Long id){
         List <UserReadDto> bannedUsers = new ArrayList<>();
         UserReadDto loggedUser = findUserById(id);
-        List <Long> bannedListIds = loggedUser.bannedUsers();
+        List <Long> bannedListIds = loggedUser.bannedUsers() == null ? List.of() : loggedUser.bannedUsers();
         for (Long bannedUserId : bannedListIds){
             UserReadDto bannedUser = findUserById(bannedUserId);
             bannedUsers.add(bannedUser);
@@ -209,9 +242,10 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    @Transactional
     public boolean unbanUser (Long loggedUserId, Long unbanUserId) {
-        UserReadDto loggedUser = findUserById(loggedUserId); //Reemplazar luego por el user logueado.
-        User userToUpdate = userMapper.convertReadToUser(loggedUser);
+        User userToUpdate = userRepository.findById(loggedUserId)
+                .orElseThrow(() -> new UserNotFoundException(loggedUserId));
         if(userToUpdate.getBannedUsers() == null){
             userToUpdate.setBannedUsers(new ArrayList<>());
         }
@@ -221,14 +255,38 @@ public class UserServiceImpl implements UserService {
             throw new UserNotFoundException(unbanUserId);
         }
 
-        if(userToUpdate.getBannedUsers().size() == 1){
-            userToUpdate.setBannedUsers(null);
-            userRepository.save(userToUpdate);
-        } else {
-            userToUpdate.getBannedUsers().remove(unbanUserId);
-            userRepository.save(userToUpdate);
-        }
+        userToUpdate.getBannedUsers().remove(unbanUserId);
+        userRepository.save(userToUpdate);
+
+        User unbannedUser = userRepository.findById(unbanUserId)
+                .orElseThrow(() -> new UserNotFoundException(unbanUserId));
+        matchRepository.findBetweenUsers(userToUpdate, unbannedUser).ifPresent(match -> {
+            match.setActive(true);
+            match.setActiveBeforeUserDeactivation(false);
+            if (match.getChat() != null) {
+                match.getChat().setActive(true);
+                match.getChat().setActiveBeforeUserDeactivation(false);
+                chatRepository.save(match.getChat());
+            }
+            matchRepository.save(match);
+        });
         return true;
-        }
     }
 
+    private void validatePhotoReference(String photo) {
+        if (photo.matches("/media/profile-images/[0-9a-fA-F-]{36}\\.(jpg|png|webp)")
+                || "/default-avatar.svg".equals(photo)) {
+            return;
+        }
+        try {
+            java.net.URI uri = java.net.URI.create(photo);
+            if (!("http".equalsIgnoreCase(uri.getScheme())
+                    || "https".equalsIgnoreCase(uri.getScheme()))
+                    || uri.getHost() == null) {
+                throw new IllegalArgumentException("La fotografía debe ser una URL HTTP válida.");
+            }
+        } catch (IllegalArgumentException exception) {
+            throw new IllegalArgumentException("La fotografía debe ser una URL HTTP válida.");
+        }
+    }
+}

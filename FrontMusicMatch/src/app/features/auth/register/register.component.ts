@@ -1,10 +1,9 @@
 import { Component, inject, signal } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { finalize, switchMap, throwError } from 'rxjs';
+import { finalize } from 'rxjs';
 import { AuthApiService } from '../../../core/auth/auth-api.service';
 import { authErrorMessage } from '../../../core/auth/auth-error';
-import { SessionService } from '../../../core/auth/session.service';
 import { Gender, RegisterRequest } from '../../../core/models/auth.models';
 import { AuthShellComponent } from '../../../shared/auth-shell/auth-shell.component';
 
@@ -36,7 +35,6 @@ function yesterdayAsInputDate(): string {
 export class RegisterComponent {
   private readonly formBuilder = inject(FormBuilder);
   private readonly authApi = inject(AuthApiService);
-  private readonly session = inject(SessionService);
   private readonly router = inject(Router);
 
   protected readonly pending = signal(false);
@@ -70,15 +68,9 @@ export class RegisterComponent {
     } as RegisterRequest;
     this.pending.set(true);
     this.errorMessage.set('');
-    this.authApi.register(request).pipe(
-      switchMap((response) => response.userId
-        ? this.authApi.login({ email: request.email, password: request.password })
-        : throwError(() => new Error('Respuesta de registro incompleta'))),
-      finalize(() => this.pending.set(false)),
-    ).subscribe({
-      next: (authSession) => {
-        this.session.setSession(authSession);
-        void this.router.navigate(['/onboarding']);
+    this.authApi.register(request).pipe(finalize(() => this.pending.set(false))).subscribe({
+      next: () => {
+        void this.router.navigate(['/auth/login'], { queryParams: { registered: 'true' } });
       },
       error: (error: unknown) => this.errorMessage.set(authErrorMessage(error, 'register')),
     });

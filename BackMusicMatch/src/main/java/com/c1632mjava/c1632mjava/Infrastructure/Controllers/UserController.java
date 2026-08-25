@@ -2,6 +2,7 @@ package com.c1632mjava.c1632mjava.Infrastructure.Controllers;
 
 import com.c1632mjava.c1632mjava.Application.Security.SpotifyLinkIntentService;
 import com.c1632mjava.c1632mjava.Application.Services.ProfileImageService;
+import com.c1632mjava.c1632mjava.Application.Services.AccountReactivationService;
 import com.c1632mjava.c1632mjava.Application.Validations.AuthService;
 import com.c1632mjava.c1632mjava.Domain.Dtos.ArtistDto;
 import com.c1632mjava.c1632mjava.Domain.Dtos.AuthResponse;
@@ -18,15 +19,14 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.transaction.Transactional;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.web.PageableDefault;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import java.io.IOException;
 
 import java.util.List;
 
@@ -39,6 +39,10 @@ public class UserController {
     private final AuthService authService;
     private final SpotifyLinkIntentService spotifyLinkIntentService;
     private final ProfileImageService profileImageService;
+    private final AccountReactivationService accountReactivationService;
+
+    @Value("${app.reactivation.success-url:http://localhost:4200/auth/login?reactivated=true}")
+    private String reactivationSuccessUrl;
 
     @PostMapping("/register")
     public ResponseEntity<RegistrationResponse> registerUser(@RequestBody @Valid
@@ -77,24 +81,14 @@ public class UserController {
         return ResponseEntity.ok(userService.addLikedGenreToUser(genreDtoList, userId));
     }
 
-    @GetMapping("/all")
-    public ResponseEntity<Page<UserReadDto>> findUserList (@PageableDefault(size = 10)
-                                                           Pageable paging) {
-        return ResponseEntity.ok(userService.findAllUsers(true, paging));
-    }
-
     @GetMapping("/id/{id}")
+    @PreAuthorize("@ownershipSecurity.isUserOwner(authentication, #id)")
     public ResponseEntity<UserReadDto> findById (@PathVariable Long id) {
         return ResponseEntity.ok(userService.findUserById(id));
     }
 
-    @GetMapping("/email/{email}")
-    public ResponseEntity<UserReadDto> findByEmail (@PathVariable String email) {
-        return ResponseEntity.ok(userService.findUserByEmail(email));
-    }
-
     @PutMapping("/id/{id}")
-    @PreAuthorize("@ownershipSecurity.isUserOwner(authentication, #id) && #id == #userUpdateDto.userId")
+    @PreAuthorize("@ownershipSecurity.isUserOwner(authentication, #id) && #id.equals(#userUpdateDto.userId)")
     @Transactional
     public ResponseEntity<UserReadDto> updateUser (@PathVariable("id") Long id,
                                                    @RequestBody @Valid
@@ -115,10 +109,19 @@ public class UserController {
     public ResponseEntity<Boolean> toggleUser(@PathVariable Long id) {
         boolean toggledUser = userService.toggleUser(id);
         if (!toggledUser) {
+            accountReactivationService.issue(id);
+        }
+        if (!toggledUser) {
             return ResponseEntity.noContent().build();
         } else {
             return ResponseEntity.ok().build();
         }
+    }
+
+    @GetMapping("/reactivate")
+    public void reactivate(@RequestParam String token, HttpServletResponse response) throws IOException {
+        accountReactivationService.reactivate(token);
+        response.sendRedirect(reactivationSuccessUrl);
     }
 
     @DeleteMapping("/{banningId}/ban/{matchId}")

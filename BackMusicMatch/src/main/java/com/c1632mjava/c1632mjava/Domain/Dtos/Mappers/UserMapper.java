@@ -9,6 +9,7 @@ import org.mapstruct.Mapping;
 public interface UserMapper {
     @Mapping(target = "Artists", source = "artists")
     @Mapping(target = "Genres", source = "genres")
+    @Mapping(target = "spotifyLinked", expression = "java(user.getSpotifyId() != null && !user.getSpotifyId().isBlank())")
     UserReadDto convertUserToRead(User user);
 
     @Mapping(target = "userId", ignore = true)

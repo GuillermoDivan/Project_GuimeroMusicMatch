@@ -47,6 +47,24 @@ export const routes: Routes = [
     title: 'Primeros pasos | MusicMatch',
   },
   {
+    path: 'matches',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/matching/matches.component').then((component) => component.MatchesComponent),
+    title: 'Descubrir | MusicMatch',
+  },
+  {
+    path: 'matches/:id',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/matching/match-detail.component').then((component) => component.MatchDetailComponent),
+    title: 'Perfil compatible | MusicMatch',
+  },
+  {
+    path: 'chats/:id',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/chat/chat-placeholder.component').then((component) => component.ChatPlaceholderComponent),
+    title: 'Conversación | MusicMatch',
+  },
+  {
     path: '**',
     loadComponent: () =>
       import('./shared/not-found/not-found.component').then(

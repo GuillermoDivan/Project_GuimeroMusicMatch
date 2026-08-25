@@ -10,6 +10,7 @@ import com.c1632mjava.c1632mjava.Domain.Entities.Chat;
 import com.c1632mjava.c1632mjava.Domain.Entities.Match;
 import com.c1632mjava.c1632mjava.Domain.Entities.User;
 import com.c1632mjava.c1632mjava.Domain.Repositories.MatchRepository;
+import com.c1632mjava.c1632mjava.Domain.Repositories.UserRepository;
 import com.c1632mjava.c1632mjava.Domain.Services.ChatService;
 import com.c1632mjava.c1632mjava.Domain.Services.MatchService;
 import com.c1632mjava.c1632mjava.Domain.Services.UserService;
@@ -30,6 +31,7 @@ public class MatchServiceImpl implements MatchService {
     private final MatchRepository matchRepository;
     private final UserService userService;
     private final UserMapper userMapper;
+    private final UserRepository userRepository;
 
     @Transactional(readOnly = true)
     @Override
@@ -56,12 +58,8 @@ public class MatchServiceImpl implements MatchService {
     public Page<MatchReadDto> findAllMatchesByUserId(Long userId, Pageable paging) {
         this.validId(userId, "usuario");
 
-        var userReadDto = userService.findUserById(userId);
-        User user = userMapper.convertReadToUser(userReadDto);
-
-        if(user == null){
-            throw new UserNotFoundException(userId);
-        }
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new UserNotFoundException(userId));
 
         Page<Match> matches = this.matchRepository.findAllByUser1AndActiveIsTrueOrUser2AndActiveIsTrue(user, user, paging);
         return matches.map(this.matchMapper::convertMatchToRead);
@@ -78,22 +76,12 @@ public class MatchServiceImpl implements MatchService {
         match.setDateOfMatch(LocalDateTime.now());
         match.setActive(Boolean.TRUE);
 
-        UserReadDto userReadDto1 = this.userService.findUserById(dto.user1());
-
-        if(userReadDto1 == null){
-            throw new UserNotFoundException(dto.user1());
-        }
-
-        User user1 = this.userMapper.convertReadToUser(userReadDto1);
+        User user1 = userRepository.findById(dto.user1())
+                .orElseThrow(() -> new UserNotFoundException(dto.user1()));
         match.setUser1(user1);
 
-        UserReadDto userReadDto2 = this.userService.findUserById(dto.user2());
-
-        if(userReadDto2 == null){
-            throw new UserNotFoundException(dto.user2());
-        }
-
-        User user2 = this.userMapper.convertReadToUser(userReadDto2);
+        User user2 = userRepository.findById(dto.user2())
+                .orElseThrow(() -> new UserNotFoundException(dto.user2()));
         match.setUser2(user2);
 
         ChatCreateDto chatCreateDto = new ChatCreateDto(null, null, dto.user1(), dto.user2());

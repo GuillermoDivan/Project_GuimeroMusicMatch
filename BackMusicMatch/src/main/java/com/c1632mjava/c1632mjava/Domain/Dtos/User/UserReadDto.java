@@ -20,9 +20,9 @@ public record UserReadDto(
     String description,
     SocialBattery socialBattery,
     String currentSong,
+    boolean spotifyLinked,
     List<ArtistDto> Artists,
     List<GenreDto> Genres,
     List<Long> bannedUsers
     ){
 }
-

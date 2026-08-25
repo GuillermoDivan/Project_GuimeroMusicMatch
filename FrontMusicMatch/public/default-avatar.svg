@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="Avatar por defecto de MusicMatch">
+  <rect width="160" height="160" rx="80" fill="#091633"/>
+  <circle cx="80" cy="58" r="28" fill="#ff756f"/>
+  <path d="M30 142c4-31 21-48 50-48s46 17 50 48" fill="#1677ff"/>
+  <path d="M115 34v53a14 14 0 1 1-8-13V42l-34 8v45a14 14 0 1 1-8-13V43z" fill="#fffaf6" opacity=".9"/>
+</svg>

@@ -8,6 +8,7 @@ import com.c1632mjava.c1632mjava.Domain.Dtos.User.UserReadDto;
 import com.c1632mjava.c1632mjava.Domain.Entities.Chat;
 import com.c1632mjava.c1632mjava.Domain.Entities.User;
 import com.c1632mjava.c1632mjava.Domain.Repositories.ChatRepository;
+import com.c1632mjava.c1632mjava.Domain.Repositories.UserRepository;
 import com.c1632mjava.c1632mjava.Domain.Services.ChatService;
 import com.c1632mjava.c1632mjava.Domain.Services.UserService;
 import com.c1632mjava.c1632mjava.Infrastructure.Errors.*;
@@ -28,6 +29,7 @@ public class ChatServiceImpl implements ChatService {
     private final ChatRepository chatRepository;
     private final UserService userService;
     private final UserMapper userMapper;
+    private final UserRepository userRepository;
 
     @Transactional
     @Override
@@ -43,22 +45,12 @@ public class ChatServiceImpl implements ChatService {
         chat.setDate(LocalDateTime.now());
         chat.setActive(Boolean.TRUE);
 
-        UserReadDto senderDto = this.userService.findUserById(dto.senderId());
-
-        if(senderDto == null){
-            throw new UserNotFoundException(dto.senderId());
-        }
-
-        User sender = this.userMapper.convertReadToUser(senderDto);
+        User sender = userRepository.findById(dto.senderId())
+                .orElseThrow(() -> new UserNotFoundException(dto.senderId()));
         chat.setSender(sender);
 
-        UserReadDto receiverDto = this.userService.findUserById(dto.receiverId());
-
-        if(receiverDto == null){
-            throw new UserNotFoundException(dto.receiverId());
-        }
-
-        User receiver = this.userMapper.convertReadToUser(receiverDto);
+        User receiver = userRepository.findById(dto.receiverId())
+                .orElseThrow(() -> new UserNotFoundException(dto.receiverId()));
 
         chat.setReceiver(receiver);
 
@@ -88,13 +80,8 @@ public class ChatServiceImpl implements ChatService {
     public Page<ChatReadDto> findAllByUserId(Long userId, Pageable paging) {
         this.validId(userId, "usuario");
 
-        UserReadDto userReadDto = this.userService.findUserById(userId);
-
-        if(userReadDto == null){
-            throw new UserNotFoundException(userId);
-        }
-
-        User user = this.userMapper.convertReadToUser(userReadDto);
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new UserNotFoundException(userId));
 
         Page<Chat> chats = this.chatRepository.findAllBySenderAndActiveIsTrueOrReceiverAndActiveIsTrue(user, user, paging);
 

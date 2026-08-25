@@ -1,11 +1,11 @@
 package com.c1632mjava.c1632mjava.Domain.Dtos;
 
-import jakarta.validation.Valid;
-import org.jetbrains.annotations.NotNull;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
 
 public record LoginDTO(
-        @Valid @NotNull
+        @NotBlank @Email
         String email,
-        @Valid @NotNull
+        @NotBlank
         String password) {
 }

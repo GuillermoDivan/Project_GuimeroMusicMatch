@@ -1,0 +1,51 @@
+import { Component, inject, signal } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+import { finalize } from 'rxjs';
+import { AuthApiService } from '../../../core/auth/auth-api.service';
+import { authErrorMessage } from '../../../core/auth/auth-error';
+import { SessionService } from '../../../core/auth/session.service';
+import { appEnvironment } from '../../../core/config/app-environment';
+import { AuthShellComponent } from '../../../shared/auth-shell/auth-shell.component';
+
+@Component({
+  selector: 'app-login',
+  imports: [ReactiveFormsModule, RouterLink, AuthShellComponent],
+  templateUrl: './login.component.html',
+})
+export class LoginComponent {
+  private readonly formBuilder = inject(FormBuilder);
+  private readonly authApi = inject(AuthApiService);
+  private readonly session = inject(SessionService);
+  private readonly router = inject(Router);
+
+  protected readonly pending = signal(false);
+  protected readonly errorMessage = signal('');
+  protected readonly form = this.formBuilder.nonNullable.group({
+    email: ['', [Validators.required, Validators.email]],
+    password: ['', Validators.required],
+  });
+
+  protected loginWithSpotify(): void {
+    window.location.assign(appEnvironment.spotifyAuthorizationUrl);
+  }
+
+  protected submit(): void {
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
+
+    this.pending.set(true);
+    this.errorMessage.set('');
+    this.authApi.login(this.form.getRawValue()).pipe(
+      finalize(() => this.pending.set(false)),
+    ).subscribe({
+      next: (authSession) => {
+        this.session.setSession(authSession);
+        void this.router.navigate(['/onboarding']);
+      },
+      error: (error: unknown) => this.errorMessage.set(authErrorMessage(error, 'login')),
+    });
+  }
+}

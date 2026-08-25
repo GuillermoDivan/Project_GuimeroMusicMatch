@@ -1,0 +1,56 @@
+<app-auth-shell [compact]="true">
+  <div class="auth-card register-card">
+    <h2>Crea tu lado B.</h2>
+    <p class="lead">Tu perfil local empieza aquí. Podrás conectar Spotify en el siguiente paso.</p>
+
+    @if (errorMessage()) { <p class="server-error" role="alert">{{ errorMessage() }}</p> }
+    <form class="auth-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div class="avatar-row">
+        <img src="/default-avatar.svg" alt="Avatar por defecto" />
+        <label>Foto
+          <input type="text" formControlName="photo" aria-describedby="photo-help" />
+          <span id="photo-help" class="hint">Puedes mantener el avatar inicial o indicar una URL.</span>
+        </label>
+      </div>
+      <div class="fields-row">
+        <label>Nombre
+          <input type="text" formControlName="name" autocomplete="name" [class.invalid]="form.controls.name.touched && form.controls.name.invalid" />
+          @if (form.controls.name.touched && form.controls.name.invalid) { <span class="field-error">Indica tu nombre.</span> }
+        </label>
+        <label>Correo electrónico
+          <input type="email" formControlName="email" autocomplete="email" [class.invalid]="form.controls.email.touched && form.controls.email.invalid" />
+          @if (form.controls.email.touched && form.controls.email.invalid) { <span class="field-error">Introduce un correo válido.</span> }
+        </label>
+      </div>
+      <div class="fields-row">
+        <label>Contraseña
+          <input type="password" formControlName="password" autocomplete="new-password" [class.invalid]="form.controls.password.touched && form.controls.password.invalid" />
+          @if (form.controls.password.touched && form.controls.password.invalid) { <span class="field-error">Usa al menos 8 caracteres.</span> }
+        </label>
+        <label>Fecha de nacimiento
+          <input type="date" formControlName="birthdate" [max]="maxBirthdate" [class.invalid]="form.controls.birthdate.touched && form.controls.birthdate.invalid" />
+          @if (form.controls.birthdate.touched && form.controls.birthdate.invalid) { <span class="field-error">Selecciona tu fecha.</span> }
+        </label>
+      </div>
+      <div class="fields-row">
+        <label>Género
+          <select formControlName="gender" [class.invalid]="form.controls.gender.touched && form.controls.gender.invalid">
+            <option value="" disabled>Selecciona una opción</option>
+            <option value="MASCULINO">Masculino</option><option value="FEMENINO">Femenino</option><option value="OTRX">Otro / no binario</option>
+          </select>
+          @if (form.controls.gender.touched && form.controls.gender.invalid) { <span class="field-error">Selecciona una opción.</span> }
+        </label>
+        <label>Pronombres
+          <input type="text" formControlName="pronouns" placeholder="ella, él, elle…" [class.invalid]="form.controls.pronouns.touched && form.controls.pronouns.invalid" />
+          @if (form.controls.pronouns.touched && form.controls.pronouns.invalid) { <span class="field-error">Indica tus pronombres.</span> }
+        </label>
+      </div>
+      <label>Una primera pista sobre ti
+        <textarea formControlName="description" maxlength="500" placeholder="Cuéntanos qué te mueve…" [class.invalid]="form.controls.description.touched && form.controls.description.invalid"></textarea>
+        @if (form.controls.description.touched && form.controls.description.invalid) { <span class="field-error">Escribe una breve descripción.</span> }
+      </label>
+      <button class="primary-button" type="submit" [disabled]="pending()">{{ pending() ? 'Creando tu cuenta…' : 'Crear cuenta' }}</button>
+    </form>
+    <p class="switch-auth">¿Ya tienes cuenta? <a routerLink="/auth/login">Entra aquí</a></p>
+  </div>
+</app-auth-shell>

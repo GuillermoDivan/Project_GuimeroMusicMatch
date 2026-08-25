@@ -16,7 +16,9 @@ import java.util.Optional;
 public interface UserRepository extends JpaRepository <User, Long> {
     Page<User> findAllByActive(Boolean active, Pageable paging);
     Optional<User> findByEmail(String email);
+    Optional<User> findByEmailIgnoreCase(String email);
+    boolean existsByEmailIgnoreCase(String email);
     Optional<User> findBySpotifyId(String spotifyId);
-    @Procedure(name = "generateAlgorithm") //Se hace un stored procedure en la base de datos y de acá se lo llama!!
+    @Procedure(procedureName = "generateAlgorithm")
     List<Object[]> generateAlgorithm(Long loggedUserId);
 }

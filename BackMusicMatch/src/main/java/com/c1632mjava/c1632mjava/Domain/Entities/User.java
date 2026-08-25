@@ -27,6 +27,7 @@ public class User implements Serializable, UserDetails {
     private Long userId;
 
     private String name;
+    @Column(nullable = false, unique = true)
     private String email;
     @Column(unique = true)
     private String spotifyId;
@@ -87,6 +88,6 @@ public class User implements Serializable, UserDetails {
 
     @Override
     public boolean isEnabled() {
-        return true;
+        return active;
     }
 }

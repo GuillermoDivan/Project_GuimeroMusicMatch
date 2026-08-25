@@ -13,11 +13,12 @@ import java.util.List;
 @RestController
 @RequestMapping("/generatematches")
 @RequiredArgsConstructor
+@PreAuthorize("@ownershipSecurity.hasLinkedSpotify(authentication)")
 public class MatchAlgorithmController {
 
     public final MatchAlgorithmService matchAlgorithmService;
 
-    @GetMapping("/{userId}")
+    @PostMapping("/{userId}")
     @PreAuthorize("@ownershipSecurity.isUserOwner(authentication, #userId)")
     @Transactional
     public ResponseEntity<List<MatchReadDto>> generateMatchAlgorithm(

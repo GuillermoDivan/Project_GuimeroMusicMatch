@@ -6,7 +6,8 @@ El proyecto conserva el backend original de ChatBeat, pero el nombre visible y l
 
 ## MVP
 
-- Autenticacion obligatoria mediante Spotify.
+- Spotify como autenticacion principal, con registro e ingreso local alternativo.
+- Vinculacion obligatoria con Spotify antes de acceder al matching.
 - Creacion o recuperacion de un usuario local de MusicMatch.
 - Perfil personal y musical.
 - Preferencias de match.
@@ -23,6 +24,8 @@ El frontend no consume Spotify directamente. MusicMatch concentra el flujo OAuth
 2. Spotify vuelve al backend en `/login/oauth2/code/spotify`.
 3. El backend crea o recupera el usuario por `spotifyId`, sincroniza sus artistas principales y genera el JWT propio.
 4. El backend redirige al frontend a `FRONTEND_URL/auth/callback#token=<JWT>&userId=<ID>`.
+
+Las cuentas creadas localmente deben iniciar la vinculacion autenticada mediante `POST /users/spotify/link`. El backend guarda un intento firmado de corta duracion en una cookie `HttpOnly` y devuelve la ruta de autorizacion. El frontend navega entonces a esa ruta y el callback vincula Spotify a la misma cuenta local. Una coincidencia de email nunca vincula cuentas automaticamente.
 
 La redirect URI configurada en Spotify debe coincidir exactamente con `SPOTIFY_REDIRECT_URI`, normalmente `http://localhost:8080/login/oauth2/code/spotify`.
 
@@ -84,11 +87,13 @@ Con el backend levantado:
 
 Para probar endpoints protegidos:
 
-1. `POST /users/register` crea el usuario y devuelve `201` con `userId`, pero no autentica.
+1. `POST /users/register` crea el usuario local y devuelve `201` con `userId`, pero no autentica.
 2. Ejecutar `POST /users/login` con ese email y contraseña.
 3. Copiar el campo `token` de la respuesta, sin agregar `Bearer`.
 4. Pulsar `Authorize` en Swagger.
 5. Pegar el token y confirmar. Swagger agrega `Bearer` automaticamente.
 6. Ejecutar los endpoints protegidos desde Swagger.
+
+Para vincular Spotify a la cuenta local, ejecutar `POST /users/spotify/link` con el JWT. La respuesta instala una cookie `HttpOnly` breve y devuelve `{"authorizationPath":"/oauth2/authorization/spotify"}`. Desde un frontend en otro origen local, esta solicitud debe usar credenciales CORS.
 
 El canal WebSocket/STOMP debe probarse con un cliente compatible.

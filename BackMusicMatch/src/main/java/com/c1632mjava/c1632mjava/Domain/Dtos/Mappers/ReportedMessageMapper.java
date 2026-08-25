@@ -11,12 +11,17 @@ import org.mapstruct.Mapping;
         uses = {ChatMapper.class},
         injectionStrategy = InjectionStrategy.CONSTRUCTOR)
 public interface ReportedMessageMapper {
+    @Mapping(target = "chat", ignore = true)
+    @Mapping(target = "reportedMessage", ignore = true)
+    @Mapping(target = "reporter", ignore = true)
     @Mapping(target = "sender", ignore = true)
     @Mapping(target = "receiver", ignore = true)
-    @Mapping(target = "chat", ignore = true)
     @Mapping(target = "reportedMessageId", ignore = true)
     @Mapping(target = "date", ignore = true)
     @Mapping(target = "reviewed", ignore = true)
     ReportedMessage convertCreateToReported(ReportedMessageCreateDto dto);
+
+    @Mapping(target = "messageId", source = "reportedMessage.messageId")
+    @Mapping(target = "reporterId", source = "reporter.userId")
     ReportedMessageReadDto convertReportedToRead(ReportedMessage reportedMessage);
 }

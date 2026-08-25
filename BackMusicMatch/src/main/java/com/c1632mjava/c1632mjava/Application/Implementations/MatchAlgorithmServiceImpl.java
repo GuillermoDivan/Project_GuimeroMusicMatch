@@ -28,6 +28,9 @@ public class MatchAlgorithmServiceImpl implements MatchAlgorithmService {
                         new BigDecimal(matchCreateLists[2].toString()).floatValue(),
                         ((Number) matchCreateLists[0]).longValue(),
                         ((Number) matchCreateLists[1]).longValue());
+                if (matchService.existsBetween(matchCreateDto.user1(), matchCreateDto.user2())) {
+                    continue;
+                }
                 var matchRead = matchService.createMatch(matchCreateDto);
                 result.add(matchRead);
         }

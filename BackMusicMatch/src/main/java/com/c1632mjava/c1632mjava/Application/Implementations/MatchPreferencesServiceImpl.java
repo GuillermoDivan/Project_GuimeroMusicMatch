@@ -20,6 +20,11 @@ public class MatchPreferencesServiceImpl implements MatchPreferencesService {
     @Override
     public MatchPreferencesReadDto createMatchPreferences(Long userId,
                                                            MatchPreferencesCreateDto matchPreferencesCreateDto) {
+        validateAgeRange(matchPreferencesCreateDto.minAge(), matchPreferencesCreateDto.maxAge());
+        MatchPreferences existing = matchPreferencesRepository.findByUserId(userId).orElse(null);
+        if (existing != null) {
+            return matchPreferencesMapper.convertMatchPreferencesToRead(existing);
+        }
         MatchPreferences matchPreferences = matchPreferencesMapper.
                 convertCreateToMatchPreferences(matchPreferencesCreateDto);
         matchPreferences.setUserId(userId);
@@ -41,6 +46,7 @@ public class MatchPreferencesServiceImpl implements MatchPreferencesService {
     public MatchPreferencesReadDto updateMatchPreferences(
             MatchPreferencesUpdateDto mPUpdateDto)
             throws UserNotFoundException {
+        validateAgeRange(mPUpdateDto.minAge(), mPUpdateDto.maxAge());
         MatchPreferences newPreferences =
                 matchPreferencesRepository.findByUserId(mPUpdateDto.userId())
                         .orElseThrow( () -> new UserNotFoundException(mPUpdateDto.userId()));
@@ -78,5 +84,11 @@ public class MatchPreferencesServiceImpl implements MatchPreferencesService {
         toggleMP.setActive(!toggleMP.isActive());
         matchPreferencesRepository.save(toggleMP);
         return toggleMP.isActive();
+    }
+
+    private void validateAgeRange(int minAge, int maxAge) {
+        if (minAge > maxAge) {
+            throw new IllegalArgumentException("La edad mínima no puede superar la edad máxima.");
+        }
     }
 }

@@ -66,8 +66,7 @@ WHERE candidate.user_id <> loggedUserId
   AND NOT EXISTS (
       SELECT 1
       FROM matches existing_match
-      WHERE existing_match.active = true
-        AND (
+       WHERE (
              (existing_match.user_id_1 = loggedUserId AND existing_match.user_id_2 = candidate.user_id)
           OR (existing_match.user_id_1 = candidate.user_id AND existing_match.user_id_2 = loggedUserId)
         )

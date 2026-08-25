@@ -83,16 +83,7 @@ public class ChatServiceImpl implements ChatService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new UserNotFoundException(userId));
 
-        Page<Chat> chats = this.chatRepository.findAllBySenderAndActiveIsTrueOrReceiverAndActiveIsTrue(user, user, paging);
-
-        chats.forEach(chat -> {
-            if (chat.getPreviousMessages() == null) {
-                chat.setPreviousMessages(new ArrayList<>());
-            }
-            if (chat.getLastMessage() != null) {
-                chat.getPreviousMessages().add(chat.getLastMessage());
-            }
-        });
+        Page<Chat> chats = this.chatRepository.findAllActiveByUser(user, user, paging);
 
         return chats.map(this.chatMapper::convertChatToRead);
     }

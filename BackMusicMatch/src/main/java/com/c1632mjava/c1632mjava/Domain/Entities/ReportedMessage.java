@@ -21,7 +21,7 @@ public class ReportedMessage implements Serializable {
     private Long reportedMessageId;
 
     @Column(name = "message")
-    private String message;
+    private String reason;
 
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     @Column(name = "date")
@@ -33,6 +33,14 @@ public class ReportedMessage implements Serializable {
     @ManyToOne
     @JoinColumn(name = "chat_id")
     private Chat chat;
+
+    @ManyToOne
+    @JoinColumn(name = "message_id")
+    private Message reportedMessage;
+
+    @ManyToOne
+    @JoinColumn(name = "reporter_id")
+    private User reporter;
 
     @ManyToOne
     @JoinColumn(name = "sender_id")

@@ -5,10 +5,10 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
 public record ReportedMessageCreateDto(
-    @NotNull(message = "El mensaje del reporte no puede ser nulo.")
-    @NotBlank(message = "El mensaje del reporte no puede estar vacío.")
-    String message,
-    @NotNull(message = "El ID del chat no puede ser nulo.")
-    @Min(message = "El ID del chat no puede ser menor a 1.", value = 1)
-    Long chatId) {
+    @NotNull(message = "El ID del mensaje no puede ser nulo.")
+    @Min(message = "El ID del mensaje no puede ser menor a 1.", value = 1)
+    Long messageId,
+    @NotNull(message = "El motivo del reporte no puede ser nulo.")
+    @NotBlank(message = "El motivo del reporte no puede estar vacío.")
+    String reason) {
 }

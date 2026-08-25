@@ -22,4 +22,16 @@ export class UserApiService {
     formData.append('file', file);
     return this.http.post<UserProfile>(`${this.url}/${userId}/photo`, formData);
   }
+
+  getBanned(userId: number): Observable<UserProfile[]> {
+    return this.http.get<UserProfile[]>(`${this.url}/bannedlist/${userId}`);
+  }
+
+  unban(userId: number, unbannedUserId: number): Observable<void> {
+    return this.http.put<void>(`${this.url}/${userId}/unban/${unbannedUserId}`, null);
+  }
+
+  toggleActive(userId: number): Observable<void> {
+    return this.http.delete<void>(`${this.url}/id/${userId}`);
+  }
 }

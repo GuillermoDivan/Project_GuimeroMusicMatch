@@ -7,6 +7,25 @@ export interface ChatSummary {
   previousMessages: string[];
   sender: UserProfile;
   receiver: UserProfile;
+  matchId: number | null;
+}
+
+export interface ChatMessage {
+  messageId: number;
+  chatId: number;
+  authorId: number;
+  content: string;
+  createdAt: string;
+}
+
+export interface MessagePage {
+  content: ChatMessage[];
+  totalElements: number;
+  totalPages: number;
+  number: number;
+  size: number;
+  first: boolean;
+  last: boolean;
 }
 
 export interface MatchItem {

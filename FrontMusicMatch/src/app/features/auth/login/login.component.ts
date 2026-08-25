@@ -1,6 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { AuthApiService } from '../../../core/auth/auth-api.service';
 import { authErrorMessage } from '../../../core/auth/auth-error';
@@ -18,13 +18,24 @@ export class LoginComponent {
   private readonly authApi = inject(AuthApiService);
   private readonly session = inject(SessionService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
 
   protected readonly pending = signal(false);
   protected readonly errorMessage = signal('');
+  protected readonly notice = signal('');
   protected readonly form = this.formBuilder.nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
     password: ['', Validators.required],
   });
+
+  constructor() {
+    if (this.route.snapshot.queryParamMap.get('registered') === 'true') {
+      this.notice.set('Cuenta creada. Ahora inicia sesión para continuar con la vinculación de Spotify.');
+    }
+    if (this.route.snapshot.queryParamMap.get('reactivated') === 'true') {
+      this.notice.set('Cuenta reactivada. Inicia sesión para continuar.');
+    }
+  }
 
   protected loginWithSpotify(): void {
     window.location.assign(appEnvironment.spotifyAuthorizationUrl);

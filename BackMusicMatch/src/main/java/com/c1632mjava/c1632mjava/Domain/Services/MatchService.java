@@ -10,5 +10,6 @@ public interface MatchService {
     MatchReadDto findMatchById(Long id);
     Page<MatchReadDto> findAllMatchesByUserId(Long userId, Pageable paging);
     MatchReadDto createMatch(MatchCreateDto dto);
+    boolean existsBetween(Long firstUserId, Long secondUserId);
     void deleteMatch(Long id);
 }

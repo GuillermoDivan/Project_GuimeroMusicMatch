@@ -17,11 +17,14 @@ public interface ChatMapper {
     @Mapping(target = "chatId", ignore = true)
     @Mapping(target = "date", ignore = true)
     @Mapping(target = "active", ignore = true)
+    @Mapping(target = "activeBeforeUserDeactivation", ignore = true)
     Chat convertCreateToChat(ChatCreateDto dto);
 
     @Mapping(target = "active", ignore = true)
+    @Mapping(target = "activeBeforeUserDeactivation", ignore = true)
     @Mapping(target = "match", ignore = true)
     Chat convertReadToChat(ChatReadDto dto);
 
+    @Mapping(target = "matchId", source = "match.matchId")
     ChatReadDto convertChatToRead(Chat chat);
 }

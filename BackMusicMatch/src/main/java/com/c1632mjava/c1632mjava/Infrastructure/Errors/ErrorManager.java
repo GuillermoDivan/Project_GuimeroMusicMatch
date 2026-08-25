@@ -1,75 +1,76 @@
 package com.c1632mjava.c1632mjava.Infrastructure.Errors;
 
 import jakarta.persistence.EntityNotFoundException;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ValidationException;
 import org.apache.coyote.BadRequestException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.server.ResponseStatusException;
 
 @RestControllerAdvice
 public class ErrorManager {
 
-    @ExceptionHandler(EntityNotFoundException.class)
-    public ResponseEntity treatError404() {
-        return ResponseEntity.notFound().build();
+    @ExceptionHandler({EntityNotFoundException.class, ChatNotFoundException.class,
+            MatchNotFoundException.class, MessageNotFoundException.class, UserNotFoundException.class})
+    public ResponseEntity<ApiError> notFound(Exception exception, HttpServletRequest request) {
+        return respond(HttpStatus.NOT_FOUND, exception.getMessage(), request);
     }
 
-    @ExceptionHandler(BadRequestException.class)
-    public ResponseEntity treatError400() {
-        return ResponseEntity.badRequest().build();
+    @ExceptionHandler({BadRequestException.class, ValidationException.class, IdNotNullException.class,
+            IdLessThanOneException.class, ChatNotNullException.class, MatchNotNullException.class,
+            IllegalArgumentException.class})
+    public ResponseEntity<ApiError> badRequest(Exception exception, HttpServletRequest request) {
+        return respond(HttpStatus.BAD_REQUEST, exception.getMessage(), request);
     }
 
-    @ExceptionHandler(ValidationException.class)
-    public ResponseEntity ValidationException(Exception e) {
-        return ResponseEntity.badRequest().body(e.getMessage());
-    }
-
-    @ExceptionHandler(ChatNotFoundException.class)
-    public ResponseEntity<String> chatNotFoundException(ChatNotFoundException e) {
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
-    }
-
-    @ExceptionHandler(MatchNotFoundException.class)
-    public ResponseEntity<String> matchNotFoundException(MatchNotFoundException e) {
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
-    }
-
-    @ExceptionHandler(IdNotNullException.class)
-    public ResponseEntity<String> idNotNullException(IdNotNullException e) {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
-    }
-
-    @ExceptionHandler(IdLessThanOneException.class)
-    public ResponseEntity<String> idLessThanOneException(IdLessThanOneException e) {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
-    }
-
-    @ExceptionHandler(UserNotFoundException.class)
-    public ResponseEntity<String> userNotFoundException(UserNotFoundException e) {
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
-    }
-
-    @ExceptionHandler(ChatNotNullException.class)
-    public ResponseEntity<String> chatNotNullException(ChatNotNullException e) {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
-    }
-
-    @ExceptionHandler(MatchNotNullException.class)
-    public ResponseEntity<String> matchNotNullException(MatchNotNullException e) {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<ApiError> invalidArguments(MethodArgumentNotValidException exception,
+                                                     HttpServletRequest request) {
+        String message = exception.getBindingResult().getFieldErrors().stream()
+                .findFirst()
+                .map(error -> error.getDefaultMessage())
+                .orElse("La solicitud no es válida.");
+        return respond(HttpStatus.BAD_REQUEST, message, request);
     }
 
     @ExceptionHandler(UserAlreadyExistsException.class)
-    public ResponseEntity<String> userAlreadyExistsException(UserAlreadyExistsException e) {
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(e.getMessage());
+    public ResponseEntity<ApiError> conflict(UserAlreadyExistsException exception,
+                                             HttpServletRequest request) {
+        return respond(HttpStatus.CONFLICT, exception.getMessage(), request);
     }
 
     @ExceptionHandler(BadCredentialsException.class)
-    public ResponseEntity<Void> badCredentials() {
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+    public ResponseEntity<ApiError> badCredentials(BadCredentialsException exception,
+                                                   HttpServletRequest request) {
+        return respond(HttpStatus.UNAUTHORIZED, "Las credenciales no son válidas.", request);
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ApiError> forbidden(AccessDeniedException exception,
+                                              HttpServletRequest request) {
+        return respond(HttpStatus.FORBIDDEN, "No tienes permisos para realizar esta acción.", request);
+    }
+
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<ApiError> status(ResponseStatusException exception,
+                                           HttpServletRequest request) {
+        HttpStatus status = HttpStatus.valueOf(exception.getStatusCode().value());
+        return respond(status, exception.getReason(), request);
+    }
+
+    private ResponseEntity<ApiError> respond(HttpStatus status, String message, HttpServletRequest request) {
+        ApiError body = new ApiError(
+                java.time.OffsetDateTime.now(),
+                status.value(),
+                status.getReasonPhrase(),
+                message == null ? status.getReasonPhrase() : message,
+                request.getRequestURI());
+        return ResponseEntity.status(status).body(body);
     }
 }

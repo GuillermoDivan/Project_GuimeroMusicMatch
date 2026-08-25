@@ -17,9 +17,11 @@ public interface MatchMapper {
     @Mapping(target = "user2", ignore = true)
     @Mapping(target = "dateOfMatch", ignore = true)
     @Mapping(target = "active", ignore = true)
+    @Mapping(target = "activeBeforeUserDeactivation", ignore = true)
     Match convertCreateToMatch(MatchCreateDto createDto);
     MatchReadDto convertMatchToRead(Match match);
 
     @Mapping(target = "active", ignore = true)
+    @Mapping(target = "activeBeforeUserDeactivation", ignore = true)
     Match convertReadToMatch(MatchReadDto readDto);
 }

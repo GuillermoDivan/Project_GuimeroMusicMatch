@@ -7,7 +7,9 @@ import java.time.LocalDateTime;
 public record ReportedMessageReadDto(
         Long reportedMessageId,
         LocalDateTime date,
-        String message,
+        String reason,
         Boolean reviewed,
-        ChatReadDto chat) {
+        ChatReadDto chat,
+        Long messageId,
+        Long reporterId) {
 }

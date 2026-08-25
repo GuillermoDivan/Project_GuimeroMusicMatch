@@ -1,8 +1,8 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { appEnvironment } from '../config/app-environment';
-import { ChatSummary } from '../models/matching.models';
+import { ChatSummary, MessagePage } from '../models/matching.models';
 
 @Injectable({ providedIn: 'root' })
 export class ChatApiService {
@@ -10,5 +10,19 @@ export class ChatApiService {
 
   getById(chatId: number): Observable<ChatSummary> {
     return this.http.get<ChatSummary>(`${appEnvironment.apiBaseUrl}/chats/${chatId}`);
+  }
+
+  list(userId: number, page = 0, size = 20): Observable<{ content: ChatSummary[]; totalPages: number; number: number; last: boolean }> {
+    const params = new HttpParams().set('page', page).set('size', size);
+    return this.http.get<{ content: ChatSummary[]; totalPages: number; number: number; last: boolean }>(`${appEnvironment.apiBaseUrl}/chats/users/${userId}`, { params });
+  }
+
+  getMessages(chatId: number, page = 0, size = 30): Observable<MessagePage> {
+    const params = new HttpParams().set('page', page).set('size', size);
+    return this.http.get<MessagePage>(`${appEnvironment.apiBaseUrl}/chats/${chatId}/messages`, { params });
+  }
+
+  report(messageId: number, reason: string): Observable<unknown> {
+    return this.http.post(`${appEnvironment.apiBaseUrl}/reported-messages`, { messageId, reason });
   }
 }

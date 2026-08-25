@@ -29,6 +29,9 @@ public class Match implements Serializable {
     @Column(name = "active")
     private Boolean active;
 
+    @Column(name = "active_before_user_deactivation")
+    private Boolean activeBeforeUserDeactivation = false;
+
     @ManyToOne
     @JoinColumn(name = "user_id_1")
     private User user1;

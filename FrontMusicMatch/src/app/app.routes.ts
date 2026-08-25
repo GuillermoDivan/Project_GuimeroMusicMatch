@@ -59,10 +59,22 @@ export const routes: Routes = [
     title: 'Perfil compatible | MusicMatch',
   },
   {
+    path: 'chats',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/chat/chats.component').then((component) => component.ChatsComponent),
+    title: 'Conversaciones | MusicMatch',
+  },
+  {
     path: 'chats/:id',
     canActivate: [authGuard],
-    loadComponent: () => import('./features/chat/chat-placeholder.component').then((component) => component.ChatPlaceholderComponent),
+    loadComponent: () => import('./features/chat/chat.component').then((component) => component.ChatComponent),
     title: 'Conversación | MusicMatch',
+  },
+  {
+    path: 'profile',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/profile/profile.component').then((component) => component.ProfileComponent),
+    title: 'Mi perfil | MusicMatch',
   },
   {
     path: '**',

@@ -75,6 +75,7 @@ public class MatchServiceImpl implements MatchService {
         Match match = this.matchMapper.convertCreateToMatch(dto);
         match.setDateOfMatch(LocalDateTime.now());
         match.setActive(Boolean.TRUE);
+        match.setActiveBeforeUserDeactivation(false);
 
         User user1 = userRepository.findById(dto.user1())
                 .orElseThrow(() -> new UserNotFoundException(dto.user1()));
@@ -84,13 +85,27 @@ public class MatchServiceImpl implements MatchService {
                 .orElseThrow(() -> new UserNotFoundException(dto.user2()));
         match.setUser2(user2);
 
+        if (matchRepository.findBetweenUsers(user1, user2).isPresent()) {
+            throw new MatchNotNullException();
+        }
+
         ChatCreateDto chatCreateDto = new ChatCreateDto(null, null, dto.user1(), dto.user2());
 
         Chat chat = this.chatService.create(chatCreateDto);
         match.setChat(chat);
+        chat.setMatch(match);
 
         match =matchRepository.save(match);
         return  matchMapper.convertMatchToRead(match);
+    }
+
+    @Override
+    public boolean existsBetween(Long firstUserId, Long secondUserId) {
+        User first = userRepository.findById(firstUserId)
+                .orElseThrow(() -> new UserNotFoundException(firstUserId));
+        User second = userRepository.findById(secondUserId)
+                .orElseThrow(() -> new UserNotFoundException(secondUserId));
+        return matchRepository.findBetweenUsers(first, second).isPresent();
     }
 
     @Transactional
@@ -111,7 +126,12 @@ public class MatchServiceImpl implements MatchService {
         }
 
         match.setActive(Boolean.FALSE);
-        match.getChat().setActive(Boolean.FALSE);
+        match.setActiveBeforeUserDeactivation(false);
+        if (match.getChat() != null) {
+            match.getChat().setActive(Boolean.FALSE);
+            match.getChat().setActiveBeforeUserDeactivation(false);
+        }
+        matchRepository.save(match);
     }
 
     private void validId(Long id, String subject){

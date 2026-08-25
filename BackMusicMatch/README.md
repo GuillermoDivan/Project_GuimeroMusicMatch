@@ -1,99 +1,134 @@
 # MusicMatch Backend
 
-Backend de MusicMatch, una aplicacion que busca compatibilidad entre personas a partir de sus gustos musicales y permite luego conversar mediante chat.
+Backend de MusicMatch, una aplicación que busca compatibilidad entre personas a partir de sus gustos musicales y permite conversar mediante chat.
 
-El proyecto conserva el backend original de ChatBeat, pero el nombre visible y la direccion del producto son MusicMatch.
+## Estado actual
 
-## MVP
+El backend implementa autenticación local y Spotify OAuth, onboarding, perfiles musicales, preferencias, matching, chat REST/STOMP, reportes, bloqueos, imágenes locales o remotas y reactivación de cuentas por correo.
 
-- Spotify como autenticacion principal, con registro e ingreso local alternativo.
-- Vinculacion obligatoria con Spotify antes de acceder al matching.
-- Creacion o recuperacion de un usuario local de MusicMatch.
-- Perfil personal y musical.
-- Preferencias de match.
-- Matches basados inicialmente en artistas.
-- Chat REST y WebSocket/STOMP.
+## Requisitos y configuración
 
-## Spotify
+- Java 25.
+- MySQL.
+- Maven Wrapper incluido.
+- Credenciales de Spotify.
+- Gmail SMTP para la reactivación de cuentas.
 
-El frontend no consume Spotify directamente. MusicMatch concentra el flujo OAuth y las llamadas a Spotify desde el backend.
+Copiar las variables necesarias desde `.env.example` al archivo ignorado `.env`. No exponer esos valores al frontend.
 
-### OAuth
+La base de datos usa el modelo JPA con `spring.jpa.hibernate.ddl-auto=update`. No se utiliza Flyway. Las entidades de mensajes y tokens de reactivación se crean o actualizan al iniciar el backend.
 
-1. El frontend redirige al usuario a `GET /oauth2/authorization/spotify`.
+Las imágenes cargadas como archivo se almacenan en el directorio configurado por `PROFILE_IMAGE_DIR` y se exponen como URLs controladas `/media/profile-images/{uuid}.ext`. Las URLs externas se almacenan como referencias `http` o `https` sin descargar la imagen.
+
+## Ejecución
+
+Desde `BackMusicMatch`:
+
+```bash
+# Windows
+mvnw.cmd spring-boot:run
+
+# Unix-like
+./mvnw spring-boot:run
+```
+
+El backend escucha por defecto en `http://localhost:8080`.
+
+## Autenticación
+
+### Cuenta local
+
+1. `POST /users/register` crea la cuenta y devuelve `201` con `{ "userId": number }`. No devuelve token.
+2. `POST /users/login` autentica las credenciales y devuelve `{ "token": "...", "userId": number }`.
+3. El frontend conserva la sesión en `sessionStorage` y envía el JWT como `Authorization: Bearer <token>`.
+4. La cuenta local debe vincular Spotify desde onboarding mediante `POST /users/spotify/link` antes de acceder al matching.
+
+### Spotify OAuth
+
+1. El frontend redirige a `GET /oauth2/authorization/spotify`.
 2. Spotify vuelve al backend en `/login/oauth2/code/spotify`.
-3. El backend crea o recupera el usuario por `spotifyId`, sincroniza sus artistas principales y genera el JWT propio.
-4. El backend redirige al frontend a `FRONTEND_URL/auth/callback#token=<JWT>&userId=<ID>`.
-
-Las cuentas creadas localmente deben iniciar la vinculacion autenticada mediante `POST /users/spotify/link`. El backend guarda un intento firmado de corta duracion en una cookie `HttpOnly` y devuelve la ruta de autorizacion. El frontend navega entonces a esa ruta y el callback vincula Spotify a la misma cuenta local. Una coincidencia de email nunca vincula cuentas automaticamente.
+3. MusicMatch crea o recupera el usuario por `spotifyId`.
+4. Se sincronizan hasta 50 artistas principales de `long_term` y los géneros incluidos por Spotify para esos artistas.
+5. El backend redirige al frontend a `FRONTEND_URL/auth/callback#token=<JWT>&userId=<ID>`.
 
 La redirect URI configurada en Spotify debe coincidir exactamente con `SPOTIFY_REDIRECT_URI`, normalmente `http://localhost:8080/login/oauth2/code/spotify`.
 
-### Endpoints utilizados
-
-- `/v1/me`: complementa la autenticacion y permite crear o recuperar el usuario local.
-- `/v1/me/top/artists?limit=50&time_range=long_term`: fuente principal del perfil musical del MVP.
-- `/v1/search?type=artist`: busqueda manual de artistas para onboarding y seleccion posterior. Permite recuperar ID, nombre, imagen y enlace.
-
-### Permisos actuales
+Los permisos actuales son:
 
 ```text
 user-read-private user-read-email user-top-read
 ```
 
-Estos permisos permiten leer el perfil basico, el email y los artistas principales del usuario. No se solicita `user-follow-read` en el MVP.
+Nunca se vinculan cuentas locales solo por coincidencia de email. La vinculación explícita utiliza una intención firmada de corta duración en una cookie `HttpOnly`.
 
-## Matching Musical
+## Perfil y seguridad
 
-### Fuente inicial
+- `GET /users/id/{id}` consulta un perfil.
+- `PUT /users/id/{id}` edita el perfil propio.
+- `POST /users/{userId}/photo` recibe una imagen multipart, valida tipo, contenido, nombre y tamaño, y la almacena con UUID.
+- `POST /users/spotify/link` inicia la vinculación de Spotify.
+- `GET /preferences/id/{userId}` consulta preferencias.
+- `POST /preferences/{userId}` crea preferencias.
+- `PUT /preferences` actualiza preferencias y valida el rango de edad.
+- `DELETE /users/{banningId}/ban/{matchId}` bloquea a la otra persona y desactiva match y chat.
+- `GET /users/bannedlist/{userId}` lista bloqueados.
+- `PUT /users/{banningId}/unban/{unbannedUserId}` desbloquea y reactiva la relación asociada.
+- `DELETE /users/id/{id}` desactiva la cuenta y guarda el estado previo de sus relaciones activas.
+- La desactivación envía un enlace Gmail de un solo uso y vencimiento configurable a `/users/reactivate?token=...`.
 
-Se utilizaran hasta 50 artistas principales de Spotify, usando solamente `long_term`. Se prioriza una afinidad historica y estable por sobre tendencias recientes.
+Los errores HTTP utilizan un DTO común con timestamp, status, error, message y path. También se utiliza para respuestas de autenticación y autorización.
 
-No se utilizara el ranking de cada artista en la primera version. Compartir el mismo artista tendra el mismo valor aunque aparezca en posiciones diferentes. Esto evita que una coincidencia entre las posiciones 1 y 50 sea descartada artificialmente y mantiene el calculo simetrico.
+## Matching
 
-### Formula propuesta
-
-Para dos usuarios A y B:
+El matching utiliza artistas distintos y la similitud simétrica de Jaccard:
 
 ```text
-shared = cantidad de artistas presentes en A y B
-union = cantidad de artistas distintos presentes en A o B
+shared = cantidad de artistas presentes en ambos perfiles
+union = cantidad de artistas distintos presentes en cualquiera de los perfiles
 compatibility = 100 * shared / union
 ```
 
-Esta es la similitud de Jaccard. Es simetrica: comparar A contra B produce el mismo resultado que comparar B contra A.
+El orden, el ranking y los géneros no modifican el porcentaje inicial. `POST /generatematches/{userId}` genera candidatos, evita pares existentes en ambas direcciones y crea cada match junto con su chat.
 
-Si un usuario tiene menos de 50 artistas disponibles, se utiliza la cantidad real de artistas de ambos perfiles.
+## Chat
 
-El uso de ranking, pesos, generos, distintos periodos y fechas de captura queda reservado para una etapa posterior.
+- `GET /chats/users/{userId}` devuelve la bandeja paginada.
+- `GET /chats/{chatId}` devuelve el resumen de una conversación.
+- `GET /chats/{chatId}/messages?page=0&size=30` devuelve la página más reciente con los mensajes en orden cronológico de lectura.
+- STOMP requiere el JWT en el header `Authorization` del frame `CONNECT`.
+- El cliente envía `{ "content": "..." }` a `/app/send/{chatId}`.
+- Los mensajes nuevos se reciben en `/topic/chat/{chatId}` con ID, chat, autor, contenido y timestamp.
+- El cliente solicita historial por `/app/history/{chatId}` y recibe páginas en `/user/queue/history`.
+- `POST /reported-messages` recibe `{ "messageId": number, "reason": string }`; el backend obtiene el autor, chat y reportante autenticado.
 
-## Out of Scope / Maybe Later
+El bloqueo y el cierre de un match desactivan también su chat.
 
-- `GET /v1/me/following?type=artist`: descartado para el MVP. Podra agregarse como senal secundaria porque representa una preferencia explicita, aunque no mide intensidad de escucha.
-- `GET /v1/recommendations/available-genre-seeds`: descartado para el MVP. Mas adelante se podra usar como fuente auxiliar, pero se recomienda mantener un catalogo de generos normalizado por MusicMatch.
-- Scope `user-follow-read`: no se solicita por ahora. Se incorporaria junto con el endpoint de artistas seguidos.
-- Multiples periodos `short_term`, `medium_term` y `long_term`: descartados inicialmente para no perjudicar a usuarios con poca actividad reciente en Spotify.
-- Ranking y pesos por posicion: descartados inicialmente por complejidad y por la asimetria que pueden producir.
-- Generos en la formula de compatibilidad: quedan para una etapa posterior.
-- Fecha de captura y periodo dentro de la relacion usuario-artista: no forman parte del modelo actual.
-- Exclusiones avanzadas, bloqueo y refinamiento de la formula: se implementaran despues de validar el flujo basico.
-
-## Swagger y JWT
+## Swagger
 
 Con el backend levantado:
 
-- Swagger UI: `http://localhost:8080/swagger-ui.html`
-- OpenAPI JSON: `http://localhost:8080/v3/api-docs`
+- Swagger UI: `http://localhost:8080/swagger-ui.html`.
+- OpenAPI JSON: `http://localhost:8080/v3/api-docs`.
 
-Para probar endpoints protegidos:
+## Verificación
 
-1. `POST /users/register` crea el usuario local y devuelve `201` con `userId`, pero no autentica.
-2. Ejecutar `POST /users/login` con ese email y contraseña.
-3. Copiar el campo `token` de la respuesta, sin agregar `Bearer`.
-4. Pulsar `Authorize` en Swagger.
-5. Pegar el token y confirmar. Swagger agrega `Bearer` automaticamente.
-6. Ejecutar los endpoints protegidos desde Swagger.
+```bash
+# Windows
+mvnw.cmd verify
 
-Para vincular Spotify a la cuenta local, ejecutar `POST /users/spotify/link` con el JWT. La respuesta instala una cookie `HttpOnly` breve y devuelve `{"authorizationPath":"/oauth2/authorization/spotify"}`. Desde un frontend en otro origen local, esta solicitud debe usar credenciales CORS.
+# Unix-like
+./mvnw verify
+```
 
-El canal WebSocket/STOMP debe probarse con un cliente compatible.
+`verify` compila el backend y ejecuta las pruebas unitarias.
+
+## Out Of Scope / Maybe Later
+
+- `GET /v1/me/following?type=artist` y el scope `user-follow-read` para incorporar artistas seguidos como señal secundaria.
+- `GET /v1/recommendations/available-genre-seeds` como fuente auxiliar de un catálogo de géneros.
+- Múltiples períodos de Spotify como `short_term` y `medium_term`.
+- Ranking o pesos por posición dentro del cálculo de compatibilidad.
+- Uso de géneros como señal del porcentaje de compatibilidad.
+- Fecha de captura y período de origen dentro de la relación usuario-artista.
+- Una fórmula de matching más rica y exclusiones avanzadas de candidatos.
+- Almacenamiento de objetos durable para soportar múltiples instancias del backend.

@@ -4,7 +4,7 @@ import { Router } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { finalize } from 'rxjs';
 import { AuthApiService } from '../../core/auth/auth-api.service';
-import { authErrorMessage } from '../../core/auth/auth-error';
+import { apiMessage, authErrorMessage } from '../../core/auth/auth-error';
 import { SessionService } from '../../core/auth/session.service';
 import { PreferencesApiService } from '../../core/api/preferences-api.service';
 import { UserApiService } from '../../core/api/user-api.service';
@@ -253,7 +253,7 @@ export class OnboardingComponent implements OnInit {
   private apiError(error: unknown, fallback: string): string {
     if (error instanceof HttpErrorResponse && error.status === 0) return 'El servidor no está disponible.';
     if (error instanceof HttpErrorResponse && error.status === 401) return 'Tu sesión caducó. Vuelve a iniciar sesión.';
-    return fallback;
+    return apiMessage(error) ?? fallback;
   }
 
   private yesterdayAsInputDate(): string {

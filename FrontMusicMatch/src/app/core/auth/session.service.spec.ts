@@ -1,4 +1,3 @@
-/*
 import { SessionService } from './session.service';
 
 describe('SessionService', () => {
@@ -33,4 +32,3 @@ describe('SessionService', () => {
     expect(sessionStorage.getItem('musicmatch.session')).toBeNull();
   });
 });
-*/

@@ -1,54 +1,26 @@
 package com.c1632mjava.c1632mjava.Application.Implementations;
 
-import com.c1632mjava.c1632mjava.Domain.Entities.Chat;
-import com.c1632mjava.c1632mjava.Domain.Repositories.ChatRepository;
+import com.c1632mjava.c1632mjava.Domain.Dtos.Message.MessageReadDto;
+import com.c1632mjava.c1632mjava.Domain.Dtos.Message.MessageSendDto;
+import com.c1632mjava.c1632mjava.Domain.Services.MessageService;
 import com.c1632mjava.c1632mjava.Domain.Services.WebSocketService;
-import com.c1632mjava.c1632mjava.Infrastructure.Errors.ChatNotFoundException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.time.LocalDateTime;
-import java.util.ArrayList;
 
 @Service
 @RequiredArgsConstructor
 public class WebSocketServiceImpl implements WebSocketService {
-    private final ChatRepository chatRepository;
+    private final MessageService messageService;
 
-    @Transactional
     @Override
-    public void updateChat(String message, Long chatId) {
-        Chat chat = this.chatRepository.findById(chatId).orElseThrow(() -> new ChatNotFoundException(1L));
-        String lastMessage = chat.getLastMessage();
-
-        if(chat.getPreviousMessages() == null){
-            chat.setPreviousMessages(new ArrayList<>());
-        }
-
-        if(lastMessage != null){
-            chat.getPreviousMessages().add(lastMessage);
-        }
-
-        chat.setLastMessage(message);
-        chat.setDate(LocalDateTime.now());
-        this.chatRepository.save(chat);
+    public MessageReadDto sendMessage(MessageSendDto message, Long chatId, String authorEmail) {
+        return messageService.send(chatId, message, authorEmail);
     }
 
-    @Transactional(readOnly = true)
     @Override
-    public String getHistoryChat(Long chatId) {
-        Chat chat = this.chatRepository.findById(chatId).orElseThrow(() -> new ChatNotFoundException(chatId));
-        if(chat.getPreviousMessages() == null || chat.getPreviousMessages().isEmpty()){
-            return "";
-        }
-
-        String history = chat.getPreviousMessages().toString();
-
-        if (history.startsWith("[") && history.endsWith("]")) {
-            history = history.substring(1, history.length() - 1);
-        }
-
-        return history;
+    public Page<MessageReadDto> getHistoryChat(Long chatId, Pageable pageable) {
+        return messageService.findByChatId(chatId, pageable);
     }
 }

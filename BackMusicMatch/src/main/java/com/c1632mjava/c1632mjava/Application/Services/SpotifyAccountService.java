@@ -1,8 +1,10 @@
 package com.c1632mjava.c1632mjava.Application.Services;
 
 import com.c1632mjava.c1632mjava.Domain.Entities.Artist;
+import com.c1632mjava.c1632mjava.Domain.Entities.Genre;
 import com.c1632mjava.c1632mjava.Domain.Entities.User;
 import com.c1632mjava.c1632mjava.Domain.Repositories.ArtistRepository;
+import com.c1632mjava.c1632mjava.Domain.Repositories.GenreRepository;
 import com.c1632mjava.c1632mjava.Domain.Repositories.UserRepository;
 import com.c1632mjava.c1632mjava.Infrastructure.Errors.SpotifyAuthenticationException;
 import lombok.RequiredArgsConstructor;
@@ -11,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -22,6 +25,7 @@ import java.util.UUID;
 public class SpotifyAccountService {
     private final UserRepository userRepository;
     private final ArtistRepository artistRepository;
+    private final GenreRepository genreRepository;
     private final PasswordEncoder passwordEncoder;
 
     @Transactional
@@ -87,6 +91,7 @@ public class SpotifyAccountService {
     private User saveWithArtists(User user, Map<String, Object> topArtists) {
         User savedUser = userRepository.save(user);
         synchronizeArtists(savedUser, topArtists);
+        synchronizeGenres(savedUser, topArtists);
         return userRepository.save(savedUser);
     }
 
@@ -119,6 +124,37 @@ public class SpotifyAccountService {
         }
 
         user.setArtists(artists);
+    }
+
+    private void synchronizeGenres(User user, Map<String, Object> topArtists) {
+        Object rawItems = topArtists == null ? null : topArtists.get("items");
+        if (!(rawItems instanceof List<?> items)) {
+            return;
+        }
+
+        Map<String, String> normalizedNames = new LinkedHashMap<>();
+        for (Object rawItem : items) {
+            if (!(rawItem instanceof Map<?, ?> rawArtist)
+                    || !(rawArtist.get("genres") instanceof List<?> genres)) {
+                continue;
+            }
+            for (Object rawGenre : genres) {
+                String genreName = stringValue(rawGenre);
+                if (genreName == null || genreName.isBlank()) {
+                    continue;
+                }
+                String normalized = genreName.trim().toLowerCase(Locale.ROOT);
+                normalizedNames.putIfAbsent(normalized, genreName.trim());
+            }
+        }
+
+        List<Genre> genres = new ArrayList<>();
+        for (String genreName : normalizedNames.values()) {
+            Genre genre = genreRepository.findByGenreNameIgnoreCase(genreName).orElseGet(Genre::new);
+            genre.setGenreName(genreName);
+            genres.add(genreRepository.save(genre));
+        }
+        user.setGenres(genres);
     }
 
     private String requiredString(Map<String, Object> values, String key) {

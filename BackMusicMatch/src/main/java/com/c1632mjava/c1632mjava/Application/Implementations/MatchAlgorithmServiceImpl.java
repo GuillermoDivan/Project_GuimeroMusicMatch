@@ -26,8 +26,8 @@ public class MatchAlgorithmServiceImpl implements MatchAlgorithmService {
         for (var matchCreateLists : matchCreateDtoLists) {
                 var matchCreateDto = new MatchCreateDto(
                         new BigDecimal(matchCreateLists[2].toString()).floatValue(),
-                        (long) matchCreateLists[0],
-                        (long) matchCreateLists[1]);
+                        ((Number) matchCreateLists[0]).longValue(),
+                        ((Number) matchCreateLists[1]).longValue());
                 var matchRead = matchService.createMatch(matchCreateDto);
                 result.add(matchRead);
         }

@@ -2,91 +2,76 @@ DELIMITER $$
 
 CREATE PROCEDURE generateAlgorithm(loggedUserId bigint)
 BEGIN
-
-SELECT loggedUserId AS user1, u.user_id AS user2, 
-
-(COALESCE(
-    100.0 * (
-        SELECT COUNT(DISTINCT ua_logged.artists_artist_id)
-        FROM users_artists ua_logged
-        INNER JOIN users_artists ua_candidate
-            ON ua_candidate.artists_artist_id = ua_logged.artists_artist_id
-        WHERE ua_logged.user_user_id = loggedUserId
-          AND ua_candidate.user_user_id = u.user_id
-    ) /
-    NULLIF((
-        SELECT COUNT(DISTINCT ua_union.artists_artist_id)
-        FROM users_artists ua_union
-        WHERE ua_union.user_user_id IN (loggedUserId, u.user_id)
-    ), 0),
-    0
-)) AS compatibility_percentage
-
-
-FROM users u 
-
-WHERE u.user_id <> loggedUserId
-    AND
-    -- validacion edad
-    (year(sysdate()) - year(u.birthdate) BETWEEN 
-    (SELECT min_age FROM match_preferences mp WHERE mp.user_id = loggedUserId) AND 
-    (SELECT max_age FROM match_preferences mp  WHERE mp.user_id = loggedUserId))
-    -- validacion edad
-
--- validacion identidad de genero
-AND (((SELECT male FROM match_preferences mp  WHERE mp.user_id = loggedUserId) 
-AND (u.gender = "MASCULINO"))
-OR ((SELECT female FROM match_preferences mp  WHERE mp.user_id = loggedUserId) 
-AND (u.gender = "FEMENINO"))
-OR ((SELECT other FROM match_preferences mp  WHERE mp.user_id = loggedUserId) 
-AND (u.gender = "OTRX")))
--- validacion identidad de genero
-
-
--- validacion larga relacion
-AND ((SELECT long_term_relationship FROM match_preferences mp  WHERE mp.user_id = loggedUserId) AND 
-    (SELECT long_term_relationship FROM match_preferences mp  WHERE mp.user_id = u.user_id)) 
--- validacion larga relacion
-
--- validacion solo como amigos
-AND ((SELECT just_friends FROM match_preferences mp  WHERE mp.user_id = loggedUserId) AND 
-    (SELECT just_friends FROM match_preferences mp  WHERE mp.user_id = u.user_id))
--- validacion solo como amigos
-
--- validacion de aqui y ahora
-AND ((SELECT right_now FROM match_preferences mp  WHERE mp.user_id = loggedUserId) AND 
-    (SELECT right_now FROM match_preferences mp  WHERE mp.user_id = u.user_id)) 
--- validacion de aqui y ahora
-
--- validacion porcentajes de compatibilidad
-AND ((COALESCE(
-        100.0 * (
-            SELECT COUNT(DISTINCT ua_logged.artists_artist_id)
-            FROM users_artists ua_logged
-            INNER JOIN users_artists ua_candidate
-                ON ua_candidate.artists_artist_id = ua_logged.artists_artist_id
-            WHERE ua_logged.user_user_id = loggedUserId
-              AND ua_candidate.user_user_id = u.user_id
-        ) /
-        NULLIF((
-            SELECT COUNT(DISTINCT ua_union.artists_artist_id)
-            FROM users_artists ua_union
-            WHERE ua_union.user_user_id IN (loggedUserId, u.user_id)
-        ), 0),
-        0
-    )) >=
-       (SELECT case compatibility_percentage
-                WHEN 'MELODIAS_GEMELAS' THEN 91
-                WHEN 'RITMO_PERFECTO' THEN 81
-                WHEN 'BUENOS_ACORDES' THEN 71
-                WHEN 'NOTAS_SIMILARES' THEN 55
-                WHEN 'NO_DESAFINAN' THEN 40
-                ELSE null
-                END
-        FROM match_preferences mp  WHERE user_id = loggedUserId))
--- validacion porcentajes de compatibilidad
-
-;
+SELECT loggedUserId AS user1,
+       candidate.user_id AS user2,
+       COALESCE(
+           100.0 * (
+               SELECT COUNT(DISTINCT logged_artists.artists_artist_id)
+               FROM users_artists logged_artists
+               INNER JOIN users_artists candidate_artists
+                   ON candidate_artists.artists_artist_id = logged_artists.artists_artist_id
+               WHERE logged_artists.user_user_id = loggedUserId
+                 AND candidate_artists.user_user_id = candidate.user_id
+           ) / NULLIF((
+               SELECT COUNT(DISTINCT union_artists.artists_artist_id)
+               FROM users_artists union_artists
+               WHERE union_artists.user_user_id IN (loggedUserId, candidate.user_id)
+           ), 0),
+           0
+       ) AS compatibility_percentage
+FROM users candidate
+INNER JOIN match_preferences candidate_preferences
+    ON candidate_preferences.user_id = candidate.user_id
+   AND candidate_preferences.active = true
+INNER JOIN match_preferences logged_preferences
+    ON logged_preferences.user_id = loggedUserId
+   AND logged_preferences.active = true
+WHERE candidate.user_id <> loggedUserId
+  AND candidate.active = true
+  AND candidate.birthdate IS NOT NULL
+  AND TIMESTAMPDIFF(YEAR, candidate.birthdate, CURDATE())
+      BETWEEN logged_preferences.min_age AND logged_preferences.max_age
+  AND (
+       (logged_preferences.male AND candidate.gender = 'MASCULINO')
+    OR (logged_preferences.female AND candidate.gender = 'FEMENINO')
+    OR (logged_preferences.other AND candidate.gender = 'OTRX')
+  )
+  AND (
+       (logged_preferences.long_term_relationship AND candidate_preferences.long_term_relationship)
+    OR (logged_preferences.just_friends AND candidate_preferences.just_friends)
+    OR (logged_preferences.right_now AND candidate_preferences.right_now)
+  )
+  AND COALESCE((
+      100.0 * (
+          SELECT COUNT(DISTINCT logged_artists.artists_artist_id)
+          FROM users_artists logged_artists
+          INNER JOIN users_artists candidate_artists
+              ON candidate_artists.artists_artist_id = logged_artists.artists_artist_id
+          WHERE logged_artists.user_user_id = loggedUserId
+            AND candidate_artists.user_user_id = candidate.user_id
+      ) / NULLIF((
+          SELECT COUNT(DISTINCT union_artists.artists_artist_id)
+          FROM users_artists union_artists
+          WHERE union_artists.user_user_id IN (loggedUserId, candidate.user_id)
+      ), 0),
+      0
+  ) >= CASE logged_preferences.compatibility_percentage
+        WHEN 'MELODIAS_GEMELAS' THEN 91
+        WHEN 'RITMO_PERFECTO' THEN 81
+        WHEN 'BUENOS_ACORDES' THEN 71
+        WHEN 'NOTAS_SIMILARES' THEN 55
+        WHEN 'NO_DESAFINAN' THEN 40
+        ELSE 0
+      END
+  AND NOT EXISTS (
+      SELECT 1
+      FROM matches existing_match
+      WHERE existing_match.active = true
+        AND (
+             (existing_match.user_id_1 = loggedUserId AND existing_match.user_id_2 = candidate.user_id)
+          OR (existing_match.user_id_1 = candidate.user_id AND existing_match.user_id_2 = loggedUserId)
+        )
+  );
 END$$
 
 DELIMITER ;

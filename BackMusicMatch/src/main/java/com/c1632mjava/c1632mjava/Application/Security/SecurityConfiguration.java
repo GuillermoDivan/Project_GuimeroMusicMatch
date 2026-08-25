@@ -1,6 +1,7 @@
 package com.c1632mjava.c1632mjava.Application.Security;
 
 import com.c1632mjava.c1632mjava.Application.Filters.JwtAuthenticationFilter;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -30,6 +31,8 @@ public class SecurityConfiguration {
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final AuthenticationProvider authProvider;
     private final SpotifyOAuthSuccessHandler spotifyOAuthSuccessHandler;
+    private final SpotifyLinkIntentService spotifyLinkIntentService;
+    private final SpotifyAuthorizationRequestResolver spotifyAuthorizationRequestResolver;
 
     @Value("${app.cors.allowed-origin:http://localhost:4200}")
     private String allowedOrigin;
@@ -43,7 +46,7 @@ public class SecurityConfiguration {
                 .csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(authRequest ->
                         authRequest.requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                                .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs", "/v3/api-docs/**", "/error").permitAll()
+                                .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs", "/v3/api-docs/**", "/error", "/media/**").permitAll()
                                 .requestMatchers("/oauth2/**", "/login/**").permitAll()
                                 .requestMatchers("/users/register").permitAll()
                                 .requestMatchers("/ws/**").permitAll()
@@ -55,10 +58,19 @@ public class SecurityConfiguration {
                         sessionManager.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authenticationProvider(authProvider)
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
+                .exceptionHandling(exceptions -> exceptions
+                        .authenticationEntryPoint((request, response, exception) ->
+                                response.sendError(HttpServletResponse.SC_UNAUTHORIZED))
+                        .accessDeniedHandler((request, response, exception) ->
+                                response.sendError(HttpServletResponse.SC_FORBIDDEN)))
                  .oauth2Login(oauth -> oauth
-                         .successHandler(spotifyOAuthSuccessHandler)
-                         .failureHandler((request, response, exception) ->
-                                 response.sendRedirect(frontendCallback + "#error=spotify_authentication_failed")))
+                          .authorizationEndpoint(endpoint -> endpoint
+                                  .authorizationRequestResolver(spotifyAuthorizationRequestResolver))
+                          .successHandler(spotifyOAuthSuccessHandler)
+                          .failureHandler((request, response, exception) -> {
+                              spotifyLinkIntentService.clear(response);
+                              response.sendRedirect(frontendCallback + "#error=spotify_authentication_failed");
+                          }))
                  .oauth2Client(Customizer.withDefaults())
                 .cors(httpSecurityCorsConfigurer -> httpSecurityCorsConfigurer
                         .configurationSource(corsConfigurationSource()))

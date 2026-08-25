@@ -1,6 +1,7 @@
 package com.c1632mjava.c1632mjava.Infrastructure.Controllers;
 
 import com.c1632mjava.c1632mjava.Application.Security.SpotifyLinkIntentService;
+import com.c1632mjava.c1632mjava.Application.Services.ProfileImageService;
 import com.c1632mjava.c1632mjava.Application.Validations.AuthService;
 import com.c1632mjava.c1632mjava.Domain.Dtos.ArtistDto;
 import com.c1632mjava.c1632mjava.Domain.Dtos.AuthResponse;
@@ -25,6 +26,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -36,6 +38,7 @@ public class UserController {
     private final UserService userService;
     private final AuthService authService;
     private final SpotifyLinkIntentService spotifyLinkIntentService;
+    private final ProfileImageService profileImageService;
 
     @PostMapping("/register")
     public ResponseEntity<RegistrationResponse> registerUser(@RequestBody @Valid
@@ -97,6 +100,13 @@ public class UserController {
                                                    @RequestBody @Valid
                                                    UserUpdateDto userUpdateDto) {
         return ResponseEntity.ok(userService.updateUser(userUpdateDto));
+    }
+
+    @PostMapping("/{userId}/photo")
+    @PreAuthorize("@ownershipSecurity.isUserOwner(authentication, #userId)")
+    public ResponseEntity<UserReadDto> uploadPhoto(@PathVariable Long userId,
+                                                   @RequestPart("file") MultipartFile file) {
+        return ResponseEntity.ok(profileImageService.replace(userId, file));
     }
 
     @DeleteMapping("/id/{id}")

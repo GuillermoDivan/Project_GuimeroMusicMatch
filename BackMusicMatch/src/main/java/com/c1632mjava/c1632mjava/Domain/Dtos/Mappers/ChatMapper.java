@@ -26,5 +26,6 @@ public interface ChatMapper {
     Chat convertReadToChat(ChatReadDto dto);
 
     @Mapping(target = "matchId", source = "match.matchId")
+    @Mapping(target = "unreadCount", ignore = true)
     ChatReadDto convertChatToRead(Chat chat);
 }

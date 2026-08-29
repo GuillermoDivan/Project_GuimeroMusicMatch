@@ -35,6 +35,9 @@ export class LoginComponent {
     if (this.route.snapshot.queryParamMap.get('reactivated') === 'true') {
       this.notice.set('Cuenta reactivada. Inicia sesión para continuar.');
     }
+    if (this.route.snapshot.queryParamMap.get('passwordReset') === 'true') {
+      this.notice.set('Contraseña actualizada. Inicia sesión para continuar.');
+    }
   }
 
   protected loginWithSpotify(): void {

@@ -8,6 +8,9 @@ import com.c1632mjava.c1632mjava.Domain.Repositories.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
+import org.springframework.beans.factory.annotation.Value;
+
+import java.util.Arrays;
 
 @Component("ownershipSecurity")
 @RequiredArgsConstructor
@@ -15,6 +18,19 @@ public class OwnershipSecurity {
     private final UserRepository userRepository;
     private final MatchRepository matchRepository;
     private final ChatRepository chatRepository;
+
+    @Value("${app.admin.emails:}")
+    private String adminEmails;
+
+    public boolean isAdmin(Authentication authentication) {
+        if (authentication == null || authentication.getName() == null) {
+            return false;
+        }
+        return Arrays.stream(adminEmails.split(","))
+                .map(String::trim)
+                .map(String::toLowerCase)
+                .anyMatch(authentication.getName()::equalsIgnoreCase);
+    }
 
     public boolean isUserOwner(Authentication authentication, Long userId) {
         if (authentication == null || userId == null) {

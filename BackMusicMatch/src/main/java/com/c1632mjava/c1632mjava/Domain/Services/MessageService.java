@@ -8,4 +8,7 @@ import org.springframework.data.domain.Pageable;
 public interface MessageService {
     MessageReadDto send(Long chatId, MessageSendDto dto, String authorEmail);
     Page<MessageReadDto> findByChatId(Long chatId, Pageable pageable);
+    MessageReadDto markDelivered(Long chatId, Long messageId, String userEmail);
+    void markRead(Long chatId, String userEmail);
+    Page<MessageReadDto> findByChatIdForAudit(Long chatId, Pageable pageable);
 }

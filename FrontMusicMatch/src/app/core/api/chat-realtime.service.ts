@@ -5,11 +5,17 @@ import { appEnvironment } from '../config/app-environment';
 import { SessionService } from '../auth/session.service';
 import { ChatMessage, MessagePage } from '../models/matching.models';
 
+interface PendingMessage {
+  chatId: number;
+  content: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class ChatRealtimeService {
   private readonly session = inject(SessionService);
   private client: Client | null = null;
   private subscriptions: StompSubscription[] = [];
+  private pendingMessages: PendingMessage[] = [];
 
   readonly messages = new Subject<ChatMessage>();
   readonly histories = new Subject<MessagePage>();
@@ -36,6 +42,7 @@ export class ChatRealtimeService {
         client.subscribe(`/topic/chat/${chatId}`, (message) => this.emitMessage(message)),
         client.subscribe('/user/queue/history', (message) => this.emitHistory(message)),
       );
+      this.flushPendingMessages();
       this.requestHistory(chatId, 0, 30);
     };
     client.onStompError = () => this.errors.next('La conexión del chat devolvió un error.');
@@ -54,10 +61,18 @@ export class ChatRealtimeService {
 
   send(chatId: number, content: string): void {
     if (!this.client?.connected) {
-      this.errors.next('El chat todavía no está conectado.');
+      this.pendingMessages.push({ chatId, content });
       return;
     }
-    this.client.publish({ destination: `/app/send/${chatId}`, body: JSON.stringify({ content }) });
+    this.publishMessage(chatId, content);
+  }
+
+  confirmDelivered(message: ChatMessage): void {
+    if (!this.client?.connected) return;
+    this.client.publish({
+      destination: `/app/delivered/${message.chatId}/${message.messageId}`,
+      body: '',
+    });
   }
 
   disconnect(): void {
@@ -68,12 +83,30 @@ export class ChatRealtimeService {
   }
 
   private emitMessage(message: IMessage): void {
-    try { this.messages.next(JSON.parse(message.body) as ChatMessage); }
+    try {
+      const parsed = JSON.parse(message.body) as ChatMessage;
+      this.messages.next(parsed);
+    }
     catch { this.errors.next('Recibimos un mensaje inválido.'); }
   }
 
   private emitHistory(message: IMessage): void {
     try { this.histories.next(JSON.parse(message.body) as MessagePage); }
     catch { this.errors.next('Recibimos un historial inválido.'); }
+  }
+
+  private flushPendingMessages(): void {
+    if (!this.client?.connected) return;
+    const pending = [...this.pendingMessages];
+    this.pendingMessages = [];
+    pending.forEach(({ chatId, content }) => this.publishMessage(chatId, content));
+  }
+
+  private publishMessage(chatId: number, content: string): void {
+    if (!this.client?.connected) {
+      this.pendingMessages.push({ chatId, content });
+      return;
+    }
+    this.client.publish({ destination: `/app/send/${chatId}`, body: JSON.stringify({ content }) });
   }
 }

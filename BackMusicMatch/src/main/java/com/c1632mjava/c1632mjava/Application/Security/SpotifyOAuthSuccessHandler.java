@@ -1,7 +1,8 @@
 package com.c1632mjava.c1632mjava.Application.Security;
 
 import com.c1632mjava.c1632mjava.Application.Services.SpotifyAccountService;
-import com.c1632mjava.c1632mjava.Application.Validations.JwtService;
+import com.c1632mjava.c1632mjava.Application.Validations.AuthService;
+import com.c1632mjava.c1632mjava.Domain.Dtos.AuthResponse;
 import com.c1632mjava.c1632mjava.Domain.Entities.User;
 import com.c1632mjava.c1632mjava.Infrastructure.Errors.SpotifyAuthenticationException;
 import lombok.RequiredArgsConstructor;
@@ -36,7 +37,7 @@ public class SpotifyOAuthSuccessHandler implements AuthenticationSuccessHandler 
 
     private final OAuth2AuthorizedClientService authorizedClientService;
     private final SpotifyAccountService spotifyAccountService;
-    private final JwtService jwtService;
+    private final AuthService authService;
     private final SpotifyLinkIntentService spotifyLinkIntentService;
     private final RestClient restClient = RestClient.create();
     private final RedirectStrategy redirectStrategy = new DefaultRedirectStrategy();
@@ -62,10 +63,11 @@ public class SpotifyOAuthSuccessHandler implements AuthenticationSuccessHandler 
             User user = linkUserId.isPresent()
                     ? spotifyAccountService.link(linkUserId.get(), oauthToken.getPrincipal().getAttributes(), topArtists)
                     : spotifyAccountService.loginOrCreate(oauthToken.getPrincipal().getAttributes(), topArtists);
-            String token = jwtService.getToken(user);
+            AuthResponse tokens = authService.issueTokensFor(user);
 
             String redirect = frontendCallback + "#token="
-                    + UriUtils.encode(token, StandardCharsets.UTF_8)
+                    + UriUtils.encode(tokens.access(), StandardCharsets.UTF_8)
+                    + "&refresh=" + UriUtils.encode(tokens.refresh(), StandardCharsets.UTF_8)
                     + "&userId=" + user.getUserId();
             redirectStrategy.sendRedirect(request, response, redirect);
         } catch (SpotifyAuthenticationException exception) {

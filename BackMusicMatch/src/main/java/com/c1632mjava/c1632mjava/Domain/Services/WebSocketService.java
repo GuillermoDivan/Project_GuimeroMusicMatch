@@ -7,5 +7,6 @@ import org.springframework.data.domain.Pageable;
 
 public interface WebSocketService {
     MessageReadDto sendMessage(MessageSendDto message, Long chatId, String authorEmail);
+    MessageReadDto markDelivered(Long chatId, Long messageId, String userEmail);
     Page<MessageReadDto> getHistoryChat(Long chatId, Pageable pageable);
 }

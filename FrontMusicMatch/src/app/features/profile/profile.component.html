@@ -1,5 +1,5 @@
 <main class="profile-page">
-  <header><app-brand /><nav><a routerLink="/matches">Descubrir</a><a class="active" routerLink="/profile">Mi perfil</a></nav></header>
+  <header><app-brand /><nav><a routerLink="/matches">Descubrir</a><a class="active" routerLink="/profile">Mi perfil</a><button type="button" (click)="logout()">Salir</button></nav></header>
   @if (loading()) { <p class="loading">Cargando tu perfil...</p> } @else {
     @if (errorMessage()) { <p class="server-error" role="alert">{{ errorMessage() }}</p> }
     @if (notice()) { <p class="notice" role="status">{{ notice() }}</p> }

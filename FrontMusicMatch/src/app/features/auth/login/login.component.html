@@ -23,6 +23,7 @@
         <input type="password" formControlName="password" autocomplete="current-password" placeholder="Tu contraseña" [class.invalid]="form.controls.password.touched && form.controls.password.invalid" />
         @if (form.controls.password.touched && form.controls.password.invalid) { <span class="field-error">La contraseña es obligatoria.</span> }
       </label>
+      <p><a routerLink="/auth/forgot-password">¿Olvidaste tu contraseña?</a></p>
       <button class="primary-button" type="submit" [disabled]="pending()">
         {{ pending() ? 'Entrando…' : 'Entrar' }}
       </button>

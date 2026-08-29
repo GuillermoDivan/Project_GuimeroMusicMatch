@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { map, Observable } from 'rxjs';
 import { appEnvironment } from '../config/app-environment';
 import { AuthSession, LoginRequest, RegisterRequest, RegisterResponse, SpotifyLinkResponse } from '../models/auth.models';
 
@@ -10,7 +10,25 @@ export class AuthApiService {
   private readonly usersUrl = `${appEnvironment.apiBaseUrl}/users`;
 
   login(request: LoginRequest): Observable<AuthSession> {
-    return this.http.post<AuthSession>(`${this.usersUrl}/login`, request);
+    return this.http.post<{ access: string; refresh: string; userId: number }>(`${this.usersUrl}/login`, request)
+      .pipe(map((response) => this.toSession(response)));
+  }
+
+  refresh(refreshToken: string): Observable<AuthSession> {
+    return this.http.post<{ access: string; refresh: string; userId: number }>(`${this.usersUrl}/refresh`, { refresh: refreshToken })
+      .pipe(map((response) => this.toSession(response)));
+  }
+
+  logout(refreshToken: string): Observable<void> {
+    return this.http.post<void>(`${this.usersUrl}/logout`, { refresh: refreshToken });
+  }
+
+  requestPasswordReset(email: string): Observable<void> {
+    return this.http.post<void>(`${this.usersUrl}/password/forgot`, { email });
+  }
+
+  resetPassword(token: string, newPassword: string): Observable<void> {
+    return this.http.post<void>(`${this.usersUrl}/password/reset`, { token, newPassword });
   }
 
   register(request: RegisterRequest): Observable<RegisterResponse> {
@@ -21,5 +39,9 @@ export class AuthApiService {
     return this.http.post<SpotifyLinkResponse>(`${this.usersUrl}/spotify/link`, null, {
       withCredentials: true,
     });
+  }
+
+  private toSession(response: { access: string; refresh: string; userId: number }): AuthSession {
+    return { token: response.access, refreshToken: response.refresh, userId: response.userId };
   }
 }

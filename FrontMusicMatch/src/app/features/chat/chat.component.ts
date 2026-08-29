@@ -52,7 +52,7 @@ export class ChatComponent implements OnInit, OnDestroy {
       next: (chat) => {
         this.chat.set(chat);
         this.chatApi.getMessages(this.chatId).subscribe({
-          next: (page) => { this.messages.set(page.content); this.hasOlder.set(!page.last); this.loading.set(false); setTimeout(() => this.scrollToEnd()); this.realtime.connect(this.chatId); },
+           next: (page) => { this.messages.set(page.content); this.hasOlder.set(!page.last); this.loading.set(false); this.chatApi.markRead(this.chatId).subscribe(); setTimeout(() => this.scrollToEnd()); this.realtime.connect(this.chatId); },
           error: () => { this.errorMessage.set('No pudimos cargar el historial.'); this.loading.set(false); },
         });
       },
@@ -69,7 +69,7 @@ export class ChatComponent implements OnInit, OnDestroy {
     const content = this.draft.trim();
     const authorId = this.session.userId();
     if (!content || !authorId || !this.chatId) return;
-    const optimistic: DisplayMessage = { messageId: -Date.now(), chatId: this.chatId, authorId, content, createdAt: new Date().toISOString(), pending: true };
+    const optimistic: DisplayMessage = { messageId: -Date.now(), chatId: this.chatId, authorId, content, createdAt: new Date().toISOString(), deliveryStatus: 'SENT', deliveredAt: null, readAt: null, pending: true };
     this.messages.update((current) => [...current, optimistic]);
     this.draft = '';
     this.realtime.send(this.chatId, content);
@@ -107,9 +107,17 @@ export class ChatComponent implements OnInit, OnDestroy {
   }
 
   protected isMine(message: DisplayMessage): boolean { return message.authorId === this.session.userId(); }
+  protected statusLabel(message: DisplayMessage): string {
+    if (message.failed) return 'no enviado';
+    if (message.pending) return 'enviando';
+    if (message.deliveryStatus === 'READ') return 'leído';
+    if (message.deliveryStatus === 'DELIVERED') return 'entregado';
+    return 'enviado';
+  }
   protected imageUrl(photo: string | null): string { return photo?.startsWith('/') ? `${appEnvironment.apiBaseUrl}${photo}` : photo || '/default-avatar.svg'; }
 
   private receive(message: ChatMessage): void {
+    if (message.authorId !== this.session.userId()) this.realtime.confirmDelivered(message);
     const pending = this.messages().find((item) => item.pending && item.content === message.content && item.authorId === message.authorId);
     if (pending) {
       this.messages.update((current) => current.map((item) => item.messageId === pending.messageId ? message : item));

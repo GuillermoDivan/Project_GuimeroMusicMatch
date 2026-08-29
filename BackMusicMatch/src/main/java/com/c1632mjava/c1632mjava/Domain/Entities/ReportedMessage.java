@@ -1,5 +1,6 @@
 package com.c1632mjava.c1632mjava.Domain.Entities;
 
+import com.c1632mjava.c1632mjava.Domain.Entities.Enums.ModerationStatus;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
@@ -29,6 +30,10 @@ public class ReportedMessage implements Serializable {
 
     @Column(name = "reviewed")
     private Boolean reviewed;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "moderation_status", nullable = false)
+    private ModerationStatus status = ModerationStatus.PENDING;
 
     @ManyToOne
     @JoinColumn(name = "chat_id")

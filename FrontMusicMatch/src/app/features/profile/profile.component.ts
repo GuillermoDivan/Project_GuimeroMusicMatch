@@ -82,6 +82,19 @@ export class ProfileComponent implements OnInit {
     this.userApi.toggleActive(userId).subscribe({ next: () => { this.session.clear(); void this.router.navigate(['/auth/login']); }, error: () => this.errorMessage.set('No pudimos desactivar tu cuenta.') });
   }
 
+  protected logout(): void {
+    const refreshToken = this.session.refreshToken();
+    if (!refreshToken) {
+      this.session.clear();
+      void this.router.navigate(['/auth/login']);
+      return;
+    }
+    this.authApi.logout(refreshToken).subscribe({
+      next: () => { this.session.clear(); void this.router.navigate(['/auth/login']); },
+      error: () => { this.session.clear(); void this.router.navigate(['/auth/login']); },
+    });
+  }
+
   protected imageUrl(photo: string | null): string { return photo?.startsWith('/') ? `${appEnvironment.apiBaseUrl}${photo}` : photo || '/default-avatar.svg'; }
 
   private loadBlocked(userId: number): void { this.userApi.getBanned(userId).subscribe({ next: (users) => this.blocked.set(users), error: () => undefined }); }

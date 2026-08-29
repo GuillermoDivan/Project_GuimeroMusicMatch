@@ -8,6 +8,7 @@ import com.c1632mjava.c1632mjava.Domain.Dtos.User.UserReadDto;
 import com.c1632mjava.c1632mjava.Domain.Entities.Chat;
 import com.c1632mjava.c1632mjava.Domain.Entities.User;
 import com.c1632mjava.c1632mjava.Domain.Repositories.ChatRepository;
+import com.c1632mjava.c1632mjava.Domain.Repositories.MessageRepository;
 import com.c1632mjava.c1632mjava.Domain.Repositories.UserRepository;
 import com.c1632mjava.c1632mjava.Domain.Services.ChatService;
 import com.c1632mjava.c1632mjava.Domain.Services.UserService;
@@ -30,6 +31,7 @@ public class ChatServiceImpl implements ChatService {
     private final UserService userService;
     private final UserMapper userMapper;
     private final UserRepository userRepository;
+    private final MessageRepository messageRepository;
 
     @Transactional
     @Override
@@ -85,7 +87,12 @@ public class ChatServiceImpl implements ChatService {
 
         Page<Chat> chats = this.chatRepository.findAllActiveByUser(user, user, paging);
 
-        return chats.map(this.chatMapper::convertChatToRead);
+        return chats.map(chat -> {
+            ChatReadDto dto = this.chatMapper.convertChatToRead(chat);
+            return new ChatReadDto(dto.chatId(), dto.lastMessage(), dto.date(), dto.previousMessages(),
+                    dto.sender(), dto.receiver(), dto.matchId(),
+                    messageRepository.countByChatAndAuthorNotAndReadAtIsNull(chat, user));
+        });
     }
 
     private void validId(Long id, String subject){

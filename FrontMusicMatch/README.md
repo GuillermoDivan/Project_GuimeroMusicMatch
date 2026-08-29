@@ -26,10 +26,12 @@ El servidor de desarrollo se abre en `http://localhost:4200`. La compilación de
 - `/` es la landing pública con Spotify como acción principal y accesos locales secundarios.
 - `/auth/callback` consume `#token=<JWT>&refresh=<REFRESH>&userId=<ID>` o `#error=<code>`, elimina el fragmento de la URL y dirige al onboarding cuando la autenticación es válida.
 - El registro local envía `POST /users/register` y, al completarse, redirige al login. El usuario inicia sesión explícitamente con `POST /users/login`.
-- El login local usa `POST /users/login` y recibe access y refresh token.
+- El login local usa `POST /users/login` y recibe access, refresh token y rol.
 - La sesión se conserva en `localStorage`; el interceptor rota el refresh token ante un `401` y reintenta la solicitud original.
 - El logout revoca el refresh token en `POST /users/logout` y limpia la sesión local.
 - `/auth/forgot-password` solicita recuperación por email y `/auth/reset-password` consume el enlace recibido.
+- `/auth/admin-invitation` solo se abre desde un enlace de invitación administrativa y no requiere Spotify.
+- Las cuentas `ADMIN` son redirigidas al área oculta de auditorías; las cuentas `USER` continúan por onboarding.
 - `/onboarding` está protegido y permite iniciar `POST /users/spotify/link` para vincular una cuenta local con Spotify. El matching permanece bloqueado hasta completar la vinculación y las preferencias.
 
 La URL central del backend se encuentra temporalmente en `src/app/core/config/app-environment.ts`.

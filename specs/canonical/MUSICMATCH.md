@@ -16,6 +16,7 @@ MusicMatch conecta personas a partir de sus gustos musicales y habilita conversa
 - Matching musical basado inicialmente en artistas.
 - Conversaciones privadas asociadas a matches.
 - Bloqueos, reportes y moderación administrativa.
+- Roles persistentes `USER` y `ADMIN`, con invitaciones administrativas de un solo uso.
 - Gestión de imágenes, cuenta y reactivación.
 
 ## Decisiones canónicas
@@ -29,6 +30,9 @@ MusicMatch conecta personas a partir de sus gustos musicales y habilita conversa
 - Un bloqueo impide el acceso de los participantes a la conversación.
 - El historial bloqueado solo queda disponible para auditoría administrativa.
 - Los reportes tienen estados de moderación compartidos entre backend y frontend.
+- `ADMIN` solo accede a auditorías de mensajes y a la invitación de otros administradores.
+- `USER` es el rol predeterminado del registro público.
+- El primer `ADMIN` se crea manualmente en base de datos cuando el esquema esté listo; no existe bootstrap automático.
 - `AGENTS.md` y los archivos `*.xlsx` son locales y no deben versionarse.
 
 ## Alcance actual

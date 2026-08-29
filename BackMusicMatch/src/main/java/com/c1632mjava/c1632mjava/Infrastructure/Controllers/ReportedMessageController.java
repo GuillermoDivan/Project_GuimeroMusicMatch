@@ -21,6 +21,7 @@ public class ReportedMessageController {
     private final ReportedMessageService reportedMessageService;
 
     @PostMapping
+    @PreAuthorize("@ownershipSecurity.isRegularUser(authentication)")
     public ResponseEntity<ReportedMessageReadDto> create(Authentication authentication,
                                                          @RequestBody @Valid ReportedMessageCreateDto dto){
         return ResponseEntity.status(HttpStatus.CREATED).body(

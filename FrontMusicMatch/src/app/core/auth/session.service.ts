@@ -14,8 +14,8 @@ export class SessionService {
   readonly isAuthenticated = computed(() => this.sessionState() !== null);
 
   setSession(session: AuthSession): void {
-    if (!session.token || !session.refreshToken || !Number.isInteger(session.userId) || session.userId <= 0) {
-      throw new Error('La sesión requiere access token, refresh token y userId.');
+    if (!session.token || !session.refreshToken || !Number.isInteger(session.userId) || session.userId <= 0 || !['USER', 'ADMIN'].includes(session.role)) {
+      throw new Error('La sesión requiere tokens, userId y un rol válido.');
     }
     localStorage.setItem(SESSION_KEY, JSON.stringify(session));
     this.sessionState.set(session);
@@ -34,8 +34,9 @@ export class SessionService {
       const session = JSON.parse(stored) as Partial<AuthSession>;
        return typeof session.token === 'string' && session.token.length > 0 &&
          typeof session.refreshToken === 'string' && session.refreshToken.length > 0 &&
-         typeof session.userId === 'number' && Number.isInteger(session.userId) && session.userId > 0
-         ? { token: session.token, refreshToken: session.refreshToken, userId: session.userId }
+         typeof session.userId === 'number' && Number.isInteger(session.userId) && session.userId > 0 &&
+         (session.role === 'USER' || session.role === 'ADMIN')
+         ? { token: session.token, refreshToken: session.refreshToken, userId: session.userId, role: session.role }
          : null;
     } catch {
        localStorage.removeItem(SESSION_KEY);

@@ -70,6 +70,7 @@ public class UserController {
     }
 
     @PostMapping("/spotify/link")
+    @PreAuthorize("@ownershipSecurity.isRegularUser(authentication)")
     public ResponseEntity<SpotifyLinkResponse> linkSpotify(Authentication authentication,
                                                            HttpServletResponse response) {
         User user = (User) authentication.getPrincipal();
@@ -78,7 +79,7 @@ public class UserController {
     }
 
     @PostMapping("/likedartists/{userId}")
-    @PreAuthorize("@ownershipSecurity.isUserOwner(authentication, #userId)")
+    @PreAuthorize("@ownershipSecurity.isRegularUser(authentication) && @ownershipSecurity.isUserOwner(authentication, #userId)")
     @Transactional
     public ResponseEntity<UserReadDto> addLikedArtistToUser(@PathVariable
                                                                 Long userId,
@@ -87,7 +88,7 @@ public class UserController {
     }
 
     @PostMapping("/likedgenres/{userId}")
-    @PreAuthorize("@ownershipSecurity.isUserOwner(authentication, #userId)")
+    @PreAuthorize("@ownershipSecurity.isRegularUser(authentication) && @ownershipSecurity.isUserOwner(authentication, #userId)")
     @Transactional
     public ResponseEntity<UserReadDto> addLikedGenreToUser(@PathVariable
                                                                Long userId,
@@ -96,13 +97,13 @@ public class UserController {
     }
 
     @GetMapping("/id/{id}")
-    @PreAuthorize("@ownershipSecurity.isUserOwner(authentication, #id)")
+    @PreAuthorize("@ownershipSecurity.isRegularUser(authentication) && @ownershipSecurity.isUserOwner(authentication, #id)")
     public ResponseEntity<UserReadDto> findById (@PathVariable Long id) {
         return ResponseEntity.ok(userService.findUserById(id));
     }
 
     @PutMapping("/id/{id}")
-    @PreAuthorize("@ownershipSecurity.isUserOwner(authentication, #id) && #id.equals(#userUpdateDto.userId)")
+    @PreAuthorize("@ownershipSecurity.isRegularUser(authentication) && @ownershipSecurity.isUserOwner(authentication, #id) && #id.equals(#userUpdateDto.userId)")
     @Transactional
     public ResponseEntity<UserReadDto> updateUser (@PathVariable("id") Long id,
                                                    @RequestBody @Valid
@@ -111,14 +112,14 @@ public class UserController {
     }
 
     @PostMapping("/{userId}/photo")
-    @PreAuthorize("@ownershipSecurity.isUserOwner(authentication, #userId)")
+    @PreAuthorize("@ownershipSecurity.isRegularUser(authentication) && @ownershipSecurity.isUserOwner(authentication, #userId)")
     public ResponseEntity<UserReadDto> uploadPhoto(@PathVariable Long userId,
                                                    @RequestPart("file") MultipartFile file) {
         return ResponseEntity.ok(profileImageService.replace(userId, file));
     }
 
     @DeleteMapping("/id/{id}")
-    @PreAuthorize("@ownershipSecurity.isUserOwner(authentication, #id)")
+    @PreAuthorize("@ownershipSecurity.isRegularUser(authentication) && @ownershipSecurity.isUserOwner(authentication, #id)")
     @Transactional
     public ResponseEntity<Boolean> toggleUser(@PathVariable Long id) {
         boolean toggledUser = userService.toggleUser(id);
@@ -143,7 +144,7 @@ public class UserController {
     }
 
     @DeleteMapping("/{banningId}/ban/{matchId}")
-    @PreAuthorize("@ownershipSecurity.isUserOwner(authentication, #banningId)")
+    @PreAuthorize("@ownershipSecurity.isRegularUser(authentication) && @ownershipSecurity.isUserOwner(authentication, #banningId)")
     @Transactional
     public ResponseEntity<Boolean> banUser (@PathVariable Long banningId,
                                             @PathVariable Long matchId){
@@ -153,14 +154,14 @@ public class UserController {
     }
 
     @GetMapping("/bannedlist/{userId}")
-    @PreAuthorize("@ownershipSecurity.isUserOwner(authentication, #userId)")
+    @PreAuthorize("@ownershipSecurity.isRegularUser(authentication) && @ownershipSecurity.isUserOwner(authentication, #userId)")
     public ResponseEntity<List<UserReadDto>> readAllBannedByUserId(@PathVariable Long userId){
         List<UserReadDto> bannedList = userService.findAllBannedByUserId(userId);
         return ResponseEntity.ok(bannedList);
     }
 
     @PutMapping("/{banningId}/unban/{unbannedUserId}")
-    @PreAuthorize("@ownershipSecurity.isUserOwner(authentication, #banningId)")
+    @PreAuthorize("@ownershipSecurity.isRegularUser(authentication) && @ownershipSecurity.isUserOwner(authentication, #banningId)")
     @Transactional
     public ResponseEntity<Boolean> unbanUser (@PathVariable Long banningId,
                                               @PathVariable Long unbannedUserId) {

@@ -3,6 +3,7 @@ package com.c1632mjava.c1632mjava.Domain.Entities;
 import com.c1632mjava.c1632mjava.Domain.Entities.Converter.LongListConverter;
 import com.c1632mjava.c1632mjava.Domain.Entities.Enums.Gender;
 import com.c1632mjava.c1632mjava.Domain.Entities.Enums.SocialBattery;
+import com.c1632mjava.c1632mjava.Domain.Entities.Enums.UserRole;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import jakarta.persistence.*;
 import lombok.*;
@@ -60,10 +61,15 @@ public class User implements Serializable, UserDetails {
     @Builder.Default
     private boolean active = true;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    @Builder.Default
+    private UserRole role = UserRole.USER;
+
     // UserDetails validations using JWT
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        return List.of();
+        return List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_" + role.name()));
     }
 
     @Override

@@ -57,6 +57,7 @@ public class SecurityConfiguration {
                                 .requestMatchers("/oauth2/**", "/login/**").permitAll()
                                  .requestMatchers("/users/register").permitAll()
                                  .requestMatchers("/users/refresh", "/users/logout", "/users/password/**").permitAll()
+                                 .requestMatchers("/admin/invitations/accept").permitAll()
                                  .requestMatchers("/users/reactivate").permitAll()
                                 .requestMatchers("/ws/**").permitAll()
                                 .requestMatchers("/users/login").permitAll()

@@ -9,6 +9,7 @@ import com.c1632mjava.c1632mjava.Domain.Dtos.AuthResponse;
 import com.c1632mjava.c1632mjava.Domain.Dtos.GenreDto;
 import com.c1632mjava.c1632mjava.Domain.Dtos.LoginDTO;
 import com.c1632mjava.c1632mjava.Domain.Dtos.RegistrationResponse;
+import com.c1632mjava.c1632mjava.Domain.Dtos.RefreshTokenRequest;
 import com.c1632mjava.c1632mjava.Domain.Dtos.SpotifyLinkResponse;
 import com.c1632mjava.c1632mjava.Domain.Dtos.User.UserCreateDto;
 import com.c1632mjava.c1632mjava.Domain.Dtos.User.UserReadDto;
@@ -26,6 +27,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
 
 import java.util.List;
@@ -46,13 +48,25 @@ public class UserController {
 
     @PostMapping("/register")
     public ResponseEntity<RegistrationResponse> registerUser(@RequestBody @Valid
-                                                              UserCreateDto userCreateDto){
-        return ResponseEntity.status(HttpStatus.CREATED).body(authService.register(userCreateDto));
+                                                              UserCreateDto userCreateDto,
+                                                              HttpServletRequest request){
+        return ResponseEntity.status(HttpStatus.CREATED).body(authService.register(userCreateDto, requestKey(request)));
     }
 
     @PostMapping("/login")
-    public ResponseEntity<AuthResponse> loginUser(@RequestBody @Valid LoginDTO data){
-        return ResponseEntity.ok(authService.login(data));
+    public ResponseEntity<AuthResponse> loginUser(@RequestBody @Valid LoginDTO data, HttpServletRequest request){
+        return ResponseEntity.ok(authService.login(data, requestKey(request)));
+    }
+
+    @PostMapping("/refresh")
+    public ResponseEntity<AuthResponse> refresh(@RequestBody @Valid RefreshTokenRequest data, HttpServletRequest request) {
+        return ResponseEntity.ok(authService.refresh(data.refresh(), requestKey(request)));
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout(@RequestBody @Valid RefreshTokenRequest data) {
+        authService.logout(data.refresh());
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/spotify/link")
@@ -122,6 +136,10 @@ public class UserController {
     public void reactivate(@RequestParam String token, HttpServletResponse response) throws IOException {
         accountReactivationService.reactivate(token);
         response.sendRedirect(reactivationSuccessUrl);
+    }
+
+    private String requestKey(HttpServletRequest request) {
+        return request == null ? "local" : request.getRemoteAddr();
     }
 
     @DeleteMapping("/{banningId}/ban/{matchId}")

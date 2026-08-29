@@ -39,9 +39,15 @@ El backend escucha por defecto en `http://localhost:8080`.
 ### Cuenta local
 
 1. `POST /users/register` crea la cuenta y devuelve `201` con `{ "userId": number }`. No devuelve token.
-2. `POST /users/login` autentica las credenciales y devuelve `{ "token": "...", "userId": number }`.
-3. El frontend conserva la sesión en `sessionStorage` y envía el JWT como `Authorization: Bearer <token>`.
-4. La cuenta local debe vincular Spotify desde onboarding mediante `POST /users/spotify/link` antes de acceder al matching.
+2. `POST /users/login` autentica las credenciales y devuelve `{ "access": "...", "refresh": "...", "userId": number }`.
+3. `POST /users/refresh` rota un refresh token válido y devuelve un nuevo access y refresh token.
+4. `POST /users/logout` revoca el refresh token recibido y es idempotente.
+5. El frontend conserva access y refresh en `localStorage` y envía el access token como `Authorization: Bearer <token>`.
+6. La cuenta local debe vincular Spotify desde onboarding mediante `POST /users/spotify/link` antes de acceder al matching.
+
+Los access tokens duran 2 horas por defecto y los refresh tokens 48 horas. La renovación es rotativa y se mantiene en memoria, por lo que los refresh tokens activos se pierden al reiniciar el backend.
+
+La recuperación usa `POST /users/password/forgot` y `POST /users/password/reset`. La solicitud de recuperación no revela si el email existe; el enlace enviado por correo es de un solo uso y vence en 1 hora por defecto.
 
 ### Spotify OAuth
 
@@ -49,7 +55,7 @@ El backend escucha por defecto en `http://localhost:8080`.
 2. Spotify vuelve al backend en `/login/oauth2/code/spotify`.
 3. MusicMatch crea o recupera el usuario por `spotifyId`.
 4. Se sincronizan hasta 50 artistas principales de `long_term` y los géneros incluidos por Spotify para esos artistas.
-5. El backend redirige al frontend a `FRONTEND_URL/auth/callback#token=<JWT>&userId=<ID>`.
+5. El backend redirige al frontend a `FRONTEND_URL/auth/callback#token=<JWT>&refresh=<REFRESH>&userId=<ID>`.
 
 La redirect URI configurada en Spotify debe coincidir exactamente con `SPOTIFY_REDIRECT_URI`, normalmente `http://localhost:8080/login/oauth2/code/spotify`.
 

@@ -43,13 +43,14 @@ export class CallbackComponent implements OnInit {
     }
 
     const token = params.get('token');
+    const refreshToken = params.get('refresh');
     const userId = Number(params.get('userId'));
-    if (!token || !Number.isInteger(userId) || userId <= 0) {
+    if (!token || !refreshToken || !Number.isInteger(userId) || userId <= 0) {
       this.showError('La respuesta de autenticación está incompleta. Vuelve a intentarlo.');
       return;
     }
 
-    this.session.setSession({ token, userId });
+    this.session.setSession({ token, refreshToken, userId });
     void this.router.navigate(['/onboarding']);
   }
 

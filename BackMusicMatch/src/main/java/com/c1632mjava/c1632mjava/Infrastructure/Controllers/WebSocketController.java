@@ -30,6 +30,14 @@ public class WebSocketController {
         this.messagingTemplate.convertAndSend("/topic/chat/" + chatId, sentMessage);
     }
 
+    @MessageMapping("/delivered/{chatId}/{messageId}")
+    public void markDelivered(@DestinationVariable Long chatId,
+                              @DestinationVariable Long messageId,
+                              Principal principal) {
+        MessageReadDto deliveredMessage = webSocketService.markDelivered(chatId, messageId, principal.getName());
+        this.messagingTemplate.convertAndSend("/topic/chat/" + chatId, deliveredMessage);
+    }
+
     @MessageMapping("/history/{chatId}")
     public void getChatHistory(@DestinationVariable Long chatId,
                                @Payload(required = false) MessageHistoryRequest request,

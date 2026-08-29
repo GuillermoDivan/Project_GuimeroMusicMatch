@@ -19,9 +19,11 @@ public interface ReportedMessageMapper {
     @Mapping(target = "reportedMessageId", ignore = true)
     @Mapping(target = "date", ignore = true)
     @Mapping(target = "reviewed", ignore = true)
+    @Mapping(target = "status", ignore = true)
     ReportedMessage convertCreateToReported(ReportedMessageCreateDto dto);
 
     @Mapping(target = "messageId", source = "reportedMessage.messageId")
     @Mapping(target = "reporterId", source = "reporter.userId")
+    @Mapping(target = "messageContent", source = "reportedMessage.content")
     ReportedMessageReadDto convertReportedToRead(ReportedMessage reportedMessage);
 }

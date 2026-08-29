@@ -30,6 +30,18 @@ export const routes: Routes = [
     title: 'Crear cuenta | MusicMatch',
   },
   {
+    path: 'auth/forgot-password',
+    canActivate: [guestGuard],
+    loadComponent: () => import('./features/auth/password-recovery/forgot-password.component').then((component) => component.ForgotPasswordComponent),
+    title: 'Recuperar contraseña | MusicMatch',
+  },
+  {
+    path: 'auth/reset-password',
+    canActivate: [guestGuard],
+    loadComponent: () => import('./features/auth/password-recovery/reset-password.component').then((component) => component.ResetPasswordComponent),
+    title: 'Nueva contraseña | MusicMatch',
+  },
+  {
     path: 'auth/callback',
     loadComponent: () =>
       import('./features/auth/callback/callback.component').then(
@@ -75,6 +87,12 @@ export const routes: Routes = [
     canActivate: [authGuard],
     loadComponent: () => import('./features/profile/profile.component').then((component) => component.ProfileComponent),
     title: 'Mi perfil | MusicMatch',
+  },
+  {
+    path: 'admin/reports',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/admin/reports.component').then((component) => component.AdminReportsComponent),
+    title: 'Moderación | MusicMatch',
   },
   {
     path: '**',

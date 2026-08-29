@@ -12,6 +12,7 @@ public record ChatReadDto(
     ArrayList<String> previousMessages,
     UserReadDto sender,
     UserReadDto receiver,
-    Long matchId
+    Long matchId,
+    long unreadCount
 ) {
 }

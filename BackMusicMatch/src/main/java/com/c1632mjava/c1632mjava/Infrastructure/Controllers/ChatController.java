@@ -10,6 +10,7 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.security.core.Authentication;
 
 @RequestMapping("/chats")
 @RestController
@@ -30,6 +31,13 @@ public class ChatController {
             @PageableDefault(size = 30) Pageable paging,
             @PathVariable Long id) {
         return ResponseEntity.ok(messageService.findByChatId(id, paging));
+    }
+
+    @PatchMapping("/{id}/read")
+    @PreAuthorize("@ownershipSecurity.isChatParticipant(authentication, #id)")
+    public ResponseEntity<Void> markRead(@PathVariable Long id, Authentication authentication) {
+        messageService.markRead(id, authentication.getName());
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/users/{userId}")

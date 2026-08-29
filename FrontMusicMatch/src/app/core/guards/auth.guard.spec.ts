@@ -7,13 +7,13 @@ describe('authGuard', () => {
   const router = { createUrlTree: vi.fn(() => ({ redirect: true })) };
 
   beforeEach(() => {
-    sessionStorage.clear();
+    localStorage.clear();
     TestBed.configureTestingModule({ providers: [{ provide: Router, useValue: router }, SessionService] });
     router.createUrlTree.mockClear();
   });
 
   it('allows an authenticated session', () => {
-    TestBed.inject(SessionService).setSession({ token: 'token', userId: 1 });
+    TestBed.inject(SessionService).setSession({ token: 'token', refreshToken: 'refresh', userId: 1, role: 'USER' });
     expect(TestBed.runInInjectionContext(() => authGuard({} as never, {} as never))).toBe(true);
   });
 

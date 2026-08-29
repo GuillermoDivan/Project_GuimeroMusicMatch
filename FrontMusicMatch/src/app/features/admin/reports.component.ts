@@ -1,10 +1,11 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { AdminApiService } from '../../core/api/admin-api.service';
 import { MessagePage, ModerationStatus, ReportedMessage } from '../../core/models/matching.models';
 import { BrandComponent } from '../../shared/brand/brand.component';
 
-@Component({ selector: 'app-admin-reports', imports: [BrandComponent, DatePipe], templateUrl: './reports.component.html', styleUrl: './reports.component.scss' })
+@Component({ selector: 'app-admin-reports', imports: [BrandComponent, DatePipe, FormsModule], templateUrl: './reports.component.html', styleUrl: './reports.component.scss' })
 export class AdminReportsComponent implements OnInit {
   private readonly adminApi = inject(AdminApiService);
   protected readonly reports = signal<ReportedMessage[]>([]);
@@ -12,6 +13,8 @@ export class AdminReportsComponent implements OnInit {
   protected readonly loading = signal(true);
   protected readonly errorMessage = signal('');
   protected readonly statuses: ModerationStatus[] = ['PENDING', 'IN_REVIEW', 'DISMISSED', 'ACTIONED'];
+  protected inviteEmail = '';
+  protected readonly inviteNotice = signal('');
 
   ngOnInit(): void { this.load(); }
 
@@ -27,5 +30,11 @@ export class AdminReportsComponent implements OnInit {
 
   protected history(report: ReportedMessage): void {
     this.adminApi.auditHistory(report.chat.chatId).subscribe({ next: (messages) => this.auditMessages.set(messages), error: () => this.errorMessage.set('No pudimos cargar el historial de auditoría.') });
+  }
+
+  protected invite(): void {
+    const email = this.inviteEmail.trim();
+    if (!email) return;
+    this.adminApi.inviteAdmin(email).subscribe({ next: () => { this.inviteNotice.set('Invitación enviada.'); this.inviteEmail = ''; }, error: () => this.inviteNotice.set('No pudimos enviar la invitación.') });
   }
 }

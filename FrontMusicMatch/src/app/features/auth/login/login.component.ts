@@ -38,6 +38,9 @@ export class LoginComponent {
     if (this.route.snapshot.queryParamMap.get('passwordReset') === 'true') {
       this.notice.set('Contraseña actualizada. Inicia sesión para continuar.');
     }
+    if (this.route.snapshot.queryParamMap.get('adminCreated') === 'true') {
+      this.notice.set('Cuenta administrativa creada. Inicia sesión para continuar.');
+    }
   }
 
   protected loginWithSpotify(): void {
@@ -57,7 +60,7 @@ export class LoginComponent {
     ).subscribe({
       next: (authSession) => {
         this.session.setSession(authSession);
-        void this.router.navigate(['/onboarding']);
+         void this.router.navigate([authSession.role === 'ADMIN' ? '/admin/reports' : '/onboarding']);
       },
       error: (error: unknown) => this.errorMessage.set(authErrorMessage(error, 'login')),
     });

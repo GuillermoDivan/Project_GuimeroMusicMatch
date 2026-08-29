@@ -20,13 +20,13 @@ public class ChatController {
     private final MessageService messageService;
 
     @GetMapping("/{id}")
-    @PreAuthorize("@ownershipSecurity.isChatParticipant(authentication, #id)")
+    @PreAuthorize("@ownershipSecurity.isRegularUser(authentication) && @ownershipSecurity.isChatParticipant(authentication, #id)")
     public ResponseEntity<ChatReadDto> findById(@PathVariable Long id){
         return ResponseEntity.ok(this.chatService.findById(id));
     }
 
     @GetMapping("/{id}/messages")
-    @PreAuthorize("@ownershipSecurity.isChatParticipant(authentication, #id)")
+    @PreAuthorize("@ownershipSecurity.isRegularUser(authentication) && @ownershipSecurity.isChatParticipant(authentication, #id)")
     public ResponseEntity<Page<MessageReadDto>> findMessages(
             @PageableDefault(size = 30) Pageable paging,
             @PathVariable Long id) {
@@ -34,14 +34,14 @@ public class ChatController {
     }
 
     @PatchMapping("/{id}/read")
-    @PreAuthorize("@ownershipSecurity.isChatParticipant(authentication, #id)")
+    @PreAuthorize("@ownershipSecurity.isRegularUser(authentication) && @ownershipSecurity.isChatParticipant(authentication, #id)")
     public ResponseEntity<Void> markRead(@PathVariable Long id, Authentication authentication) {
         messageService.markRead(id, authentication.getName());
         return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/users/{userId}")
-    @PreAuthorize("@ownershipSecurity.isUserOwner(authentication, #userId)")
+    @PreAuthorize("@ownershipSecurity.isRegularUser(authentication) && @ownershipSecurity.isUserOwner(authentication, #userId)")
     public ResponseEntity<Page<ChatReadDto>> findAllByUserId(@PageableDefault(size = 10) Pageable paging,
                                                              @PathVariable Long userId){
         return ResponseEntity.ok(this.chatService.findAllByUserId(userId, paging));

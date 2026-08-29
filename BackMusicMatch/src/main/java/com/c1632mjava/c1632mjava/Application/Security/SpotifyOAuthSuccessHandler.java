@@ -68,6 +68,7 @@ public class SpotifyOAuthSuccessHandler implements AuthenticationSuccessHandler 
             String redirect = frontendCallback + "#token="
                     + UriUtils.encode(tokens.access(), StandardCharsets.UTF_8)
                     + "&refresh=" + UriUtils.encode(tokens.refresh(), StandardCharsets.UTF_8)
+                    + "&role=" + tokens.role()
                     + "&userId=" + user.getUserId();
             redirectStrategy.sendRedirect(request, response, redirect);
         } catch (SpotifyAuthenticationException exception) {

@@ -35,6 +35,7 @@ public class JwtService {
                 .access(createToken(user, accessTokenExpiration, ACCESS_TOKEN))
                 .refresh(createToken(user, refreshTokenExpiration, REFRESH_TOKEN))
                 .userId(user.getUserId())
+                .role(user.getRole().name())
                 .build();
     }
 
@@ -70,6 +71,7 @@ public class JwtService {
                 .setId(UUID.randomUUID().toString())
                 .setSubject(user.getUsername())
                 .claim("userId", user.getUserId())
+                .claim("role", user.getRole().name())
                 .claim(TOKEN_TYPE, type)
                 .setIssuedAt(issuedAt)
                 .setExpiration(new Date(issuedAt.getTime() + expiration))

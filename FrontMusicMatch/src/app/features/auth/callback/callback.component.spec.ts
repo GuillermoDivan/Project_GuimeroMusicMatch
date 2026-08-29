@@ -19,7 +19,7 @@ describe('CallbackComponent', () => {
   });
 
   it('limpia el fragmento, guarda la sesión y navega al onboarding', () => {
-    window.location.hash = '#token=jwt-value&userId=123';
+    window.location.hash = '#token=jwt-value&refresh=refresh-value&userId=123&role=USER';
     const replaceState = vi.spyOn(window.history, 'replaceState');
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
@@ -27,7 +27,7 @@ describe('CallbackComponent', () => {
     fixture.detectChanges();
 
     expect(replaceState).toHaveBeenCalledWith(null, '', '/');
-    expect(session.setSession).toHaveBeenCalledWith({ token: 'jwt-value', userId: 123 });
+    expect(session.setSession).toHaveBeenCalledWith({ token: 'jwt-value', refreshToken: 'refresh-value', userId: 123, role: 'USER' });
     expect(navigate).toHaveBeenCalledWith(['/onboarding']);
     replaceState.mockRestore();
   });

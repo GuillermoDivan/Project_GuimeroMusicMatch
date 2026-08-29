@@ -18,7 +18,7 @@ public class MatchPreferencesController {
     private final MatchPreferencesService matchPreferencesService;
 
     @PostMapping("/{userId}")
-    @PreAuthorize("@ownershipSecurity.isUserOwner(authentication, #userId)")
+    @PreAuthorize("@ownershipSecurity.isRegularUser(authentication) && @ownershipSecurity.isUserOwner(authentication, #userId)")
     @Transactional
     public ResponseEntity<MatchPreferencesReadDto> createMatchPreferences(@RequestBody @Valid
                                                                     MatchPreferencesCreateDto matchPreferencesCreateDto,
@@ -29,13 +29,13 @@ public class MatchPreferencesController {
     }
 
     @GetMapping("/id/{id}")
-    @PreAuthorize("@ownershipSecurity.isUserOwner(authentication, #id)")
+    @PreAuthorize("@ownershipSecurity.isRegularUser(authentication) && @ownershipSecurity.isUserOwner(authentication, #id)")
     public ResponseEntity<MatchPreferencesReadDto> findByUserId (@PathVariable Long id) {
         return ResponseEntity.ok(matchPreferencesService.findPreferencesByUserId(id));
     }
 
     @PutMapping
-    @PreAuthorize("@ownershipSecurity.isUserOwner(authentication, #matchPreferencesUpdateDto.userId)")
+    @PreAuthorize("@ownershipSecurity.isRegularUser(authentication) && @ownershipSecurity.isUserOwner(authentication, #matchPreferencesUpdateDto.userId)")
     @Transactional
     public ResponseEntity<MatchPreferencesReadDto> updateMatchPreferences (
                                          @RequestBody @Valid
@@ -45,7 +45,7 @@ public class MatchPreferencesController {
     }
 
     @DeleteMapping("/id/{id}")
-    @PreAuthorize("@ownershipSecurity.isUserOwner(authentication, #id)")
+    @PreAuthorize("@ownershipSecurity.isRegularUser(authentication) && @ownershipSecurity.isUserOwner(authentication, #id)")
     @Transactional
     public ResponseEntity<Boolean> toggleMatchPreferences(@PathVariable Long id) {
         boolean toggleMatchPreferences = matchPreferencesService.toggleMatchPreferences(id);

@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
 import { guestGuard } from './core/guards/guest.guard';
+import { adminGuard } from './core/guards/admin.guard';
 
 export const routes: Routes = [
   {
@@ -90,9 +91,15 @@ export const routes: Routes = [
   },
   {
     path: 'admin/reports',
-    canActivate: [authGuard],
+    canActivate: [authGuard, adminGuard],
     loadComponent: () => import('./features/admin/reports.component').then((component) => component.AdminReportsComponent),
     title: 'Moderación | MusicMatch',
+  },
+  {
+    path: 'auth/admin-invitation',
+    canActivate: [guestGuard],
+    loadComponent: () => import('./features/auth/admin-invitation/admin-invitation.component').then((component) => component.AdminInvitationComponent),
+    title: 'Invitación administrativa | MusicMatch',
   },
   {
     path: '**',

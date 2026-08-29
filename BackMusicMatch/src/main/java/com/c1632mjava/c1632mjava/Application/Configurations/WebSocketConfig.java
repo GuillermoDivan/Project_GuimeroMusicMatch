@@ -99,6 +99,10 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
                 throw new IllegalArgumentException("Invalid WebSocket bearer token");
             }
 
+            if (user.getAuthorities().stream().anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()))) {
+                throw new IllegalArgumentException("Los administradores no participan en chats");
+            }
+
             return new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities());
         }
 

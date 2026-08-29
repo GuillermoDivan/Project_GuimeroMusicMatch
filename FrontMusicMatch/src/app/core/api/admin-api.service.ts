@@ -18,6 +18,10 @@ export class AdminApiService {
     return this.http.put<ReportedMessage>(`${this.url}/reported-messages/${reportId}/status`, null, { params: { status } });
   }
 
+  inviteAdmin(email: string): Observable<void> {
+    return this.http.post<void>(`${this.url}/invitations`, { email });
+  }
+
   auditHistory(chatId: number, page = 0, size = 30): Observable<MessagePage> {
     const params = new HttpParams().set('page', page).set('size', size);
     return this.http.get<MessagePage>(`${this.url}/chats/${chatId}/messages`, { params });

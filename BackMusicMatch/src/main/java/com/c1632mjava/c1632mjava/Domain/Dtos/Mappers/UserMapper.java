@@ -20,11 +20,13 @@ public interface UserMapper {
     @Mapping(target = "bannedUsers", ignore = true)
     @Mapping(target = "active", ignore = true)
     @Mapping(target = "spotifyId", ignore = true)
+    @Mapping(target = "role", ignore = true)
     User convertCreateToUser(UserCreateDto userCreateDto);
 
     @Mapping(target = "email", ignore = true)
     @Mapping(target = "password", ignore = true)
     @Mapping(target = "active", ignore = true)
     @Mapping(target = "spotifyId", ignore = true)
+    @Mapping(target = "role", ignore = true)
     User convertReadToUser(UserReadDto userReadDto);
      }

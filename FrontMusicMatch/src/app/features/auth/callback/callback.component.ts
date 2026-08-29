@@ -50,8 +50,8 @@ export class CallbackComponent implements OnInit {
       return;
     }
 
-    this.session.setSession({ token, refreshToken, userId });
-    void this.router.navigate(['/onboarding']);
+    this.session.setSession({ token, refreshToken, userId, role: params.get('role') === 'ADMIN' ? 'ADMIN' : 'USER' });
+    void this.router.navigate([params.get('role') === 'ADMIN' ? '/admin/reports' : '/onboarding']);
   }
 
   private showError(message: string): void {

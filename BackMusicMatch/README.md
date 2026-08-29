@@ -39,7 +39,7 @@ El backend escucha por defecto en `http://localhost:8080`.
 ### Cuenta local
 
 1. `POST /users/register` crea la cuenta y devuelve `201` con `{ "userId": number }`. No devuelve token.
-2. `POST /users/login` autentica las credenciales y devuelve `{ "access": "...", "refresh": "...", "userId": number }`.
+2. `POST /users/login` autentica las credenciales y devuelve `{ "access": "...", "refresh": "...", "userId": number, "role": "USER|ADMIN" }`.
 3. `POST /users/refresh` rota un refresh token válido y devuelve un nuevo access y refresh token.
 4. `POST /users/logout` revoca el refresh token recibido y es idempotente.
 5. El frontend conserva access y refresh en `localStorage` y envía el access token como `Authorization: Bearer <token>`.
@@ -48,6 +48,8 @@ El backend escucha por defecto en `http://localhost:8080`.
 Los access tokens duran 2 horas por defecto y los refresh tokens 48 horas. La renovación es rotativa y se mantiene en memoria, por lo que los refresh tokens activos se pierden al reiniciar el backend.
 
 La recuperación usa `POST /users/password/forgot` y `POST /users/password/reset`. La solicitud de recuperación no revela si el email existe; el enlace enviado por correo es de un solo uso y vence en 1 hora por defecto.
+
+El registro público siempre crea `USER`. Las cuentas `ADMIN` se crean mediante una invitación enviada por otro administrador en `POST /admin/invitations`; la aceptación se realiza con `POST /admin/invitations/accept`, sin requerir Spotify ni onboarding.
 
 ### Spotify OAuth
 
@@ -83,6 +85,8 @@ Nunca se vinculan cuentas locales solo por coincidencia de email. La vinculació
 - La desactivación envía un enlace Gmail de un solo uso y vencimiento configurable a `/users/reactivate?token=...`.
 
 Los errores HTTP utilizan un DTO común con timestamp, status, error, message y path. También se utiliza para respuestas de autenticación y autorización.
+
+Los administradores solo pueden consultar auditorías de mensajes, actualizar estados de moderación e invitar otros administradores. No pueden usar matching, Spotify, onboarding ni chats como participantes.
 
 ## Matching
 

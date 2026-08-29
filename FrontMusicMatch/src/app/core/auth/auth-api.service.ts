@@ -10,12 +10,12 @@ export class AuthApiService {
   private readonly usersUrl = `${appEnvironment.apiBaseUrl}/users`;
 
   login(request: LoginRequest): Observable<AuthSession> {
-    return this.http.post<{ access: string; refresh: string; userId: number }>(`${this.usersUrl}/login`, request)
+    return this.http.post<{ access: string; refresh: string; userId: number; role: 'USER' | 'ADMIN' }>(`${this.usersUrl}/login`, request)
       .pipe(map((response) => this.toSession(response)));
   }
 
   refresh(refreshToken: string): Observable<AuthSession> {
-    return this.http.post<{ access: string; refresh: string; userId: number }>(`${this.usersUrl}/refresh`, { refresh: refreshToken })
+    return this.http.post<{ access: string; refresh: string; userId: number; role: 'USER' | 'ADMIN' }>(`${this.usersUrl}/refresh`, { refresh: refreshToken })
       .pipe(map((response) => this.toSession(response)));
   }
 
@@ -31,6 +31,10 @@ export class AuthApiService {
     return this.http.post<void>(`${this.usersUrl}/password/reset`, { token, newPassword });
   }
 
+  acceptAdminInvitation(token: string, name: string, password: string): Observable<void> {
+    return this.http.post<void>(`${appEnvironment.apiBaseUrl}/admin/invitations/accept`, { token, name, password });
+  }
+
   register(request: RegisterRequest): Observable<RegisterResponse> {
     return this.http.post<RegisterResponse>(`${this.usersUrl}/register`, request);
   }
@@ -41,7 +45,7 @@ export class AuthApiService {
     });
   }
 
-  private toSession(response: { access: string; refresh: string; userId: number }): AuthSession {
-    return { token: response.access, refreshToken: response.refresh, userId: response.userId };
+  private toSession(response: { access: string; refresh: string; userId: number; role: 'USER' | 'ADMIN' }): AuthSession {
+    return { token: response.access, refreshToken: response.refresh, userId: response.userId, role: response.role };
   }
 }

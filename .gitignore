@@ -1,2 +1,5 @@
 # Local OpenCode instructions; never commit these files.
 AGENTS.md
+
+# Project spreadsheets are local-only and must never be tracked.
+*.xlsx

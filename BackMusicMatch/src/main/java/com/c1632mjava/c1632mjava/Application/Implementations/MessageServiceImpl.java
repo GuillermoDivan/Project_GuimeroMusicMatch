@@ -6,10 +6,12 @@ import com.c1632mjava.c1632mjava.Domain.Dtos.Message.MessageSendDto;
 import com.c1632mjava.c1632mjava.Domain.Entities.Chat;
 import com.c1632mjava.c1632mjava.Domain.Entities.Message;
 import com.c1632mjava.c1632mjava.Domain.Entities.User;
+import com.c1632mjava.c1632mjava.Domain.Entities.Enums.MessageDeliveryStatus;
 import com.c1632mjava.c1632mjava.Domain.Repositories.ChatRepository;
 import com.c1632mjava.c1632mjava.Domain.Repositories.MessageRepository;
 import com.c1632mjava.c1632mjava.Domain.Repositories.UserRepository;
 import com.c1632mjava.c1632mjava.Domain.Services.MessageService;
+import com.c1632mjava.c1632mjava.Application.Services.MessageRateLimiter;
 import com.c1632mjava.c1632mjava.Infrastructure.Errors.ChatNotFoundException;
 import com.c1632mjava.c1632mjava.Infrastructure.Errors.UserNotFoundException;
 import lombok.RequiredArgsConstructor;
@@ -32,6 +34,7 @@ public class MessageServiceImpl implements MessageService {
     private final MessageRepository messageRepository;
     private final UserRepository userRepository;
     private final MessageMapper messageMapper;
+    private final MessageRateLimiter messageRateLimiter;
 
     @Transactional
     @Override
@@ -50,11 +53,14 @@ public class MessageServiceImpl implements MessageService {
             throw new ChatNotFoundException(chatId);
         }
 
+        messageRateLimiter.check(authorEmail, chatId);
+
         Message message = new Message();
         message.setChat(chat);
         message.setAuthor(author);
         message.setContent(dto.content().trim());
         message.setCreatedAt(LocalDateTime.now());
+        message.setDeliveryStatus(MessageDeliveryStatus.SENT);
         message = messageRepository.save(message);
 
         chat.setLastMessage(message.getContent());
@@ -67,6 +73,56 @@ public class MessageServiceImpl implements MessageService {
     @Override
     public Page<MessageReadDto> findByChatId(Long chatId, Pageable pageable) {
         activeChat(chatId);
+
+        return findMessages(chatId, pageable);
+    }
+
+    @Transactional
+    @Override
+    public MessageReadDto markDelivered(Long chatId, Long messageId, String userEmail) {
+        Chat chat = activeChat(chatId);
+        User user = userRepository.findByEmailIgnoreCase(userEmail)
+                .orElseThrow(() -> new UserNotFoundException(userEmail));
+        if (!isParticipant(chat, user)) {
+            throw new ChatNotFoundException(chatId);
+        }
+
+        Message message = messageRepository.findById(messageId)
+                .filter(current -> current.getChat().getChatId().equals(chatId))
+                .orElseThrow(() -> new ChatNotFoundException(chatId));
+        if (message.getDeliveryStatus() == null || message.getDeliveryStatus() == MessageDeliveryStatus.SENT) {
+            message.setDeliveryStatus(MessageDeliveryStatus.DELIVERED);
+            message.setDeliveredAt(LocalDateTime.now());
+            messageRepository.save(message);
+        }
+        return messageMapper.convertMessageToRead(message);
+    }
+
+    @Transactional
+    @Override
+    public void markRead(Long chatId, String userEmail) {
+        Chat chat = activeChat(chatId);
+        User reader = userRepository.findByEmailIgnoreCase(userEmail)
+                .orElseThrow(() -> new UserNotFoundException(userEmail));
+        if (!isParticipant(chat, reader)) {
+            throw new ChatNotFoundException(chatId);
+        }
+
+        LocalDateTime readAt = LocalDateTime.now();
+        for (Message message : messageRepository.findByChatAndAuthorNotAndReadAtIsNull(chat, reader)) {
+            message.setReadAt(readAt);
+            message.setDeliveryStatus(MessageDeliveryStatus.READ);
+        }
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public Page<MessageReadDto> findByChatIdForAudit(Long chatId, Pageable pageable) {
+        chatRepository.findById(chatId).orElseThrow(() -> new ChatNotFoundException(chatId));
+        return findMessages(chatId, pageable);
+    }
+
+    private Page<MessageReadDto> findMessages(Long chatId, Pageable pageable) {
 
         Page<Message> messages = messageRepository.findByChat_ChatId(chatId, withNewestFirst(pageable));
         List<MessageReadDto> chronologicalContent = new ArrayList<>(

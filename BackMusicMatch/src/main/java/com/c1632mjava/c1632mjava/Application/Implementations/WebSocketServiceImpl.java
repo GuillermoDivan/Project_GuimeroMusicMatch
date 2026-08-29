@@ -20,6 +20,11 @@ public class WebSocketServiceImpl implements WebSocketService {
     }
 
     @Override
+    public MessageReadDto markDelivered(Long chatId, Long messageId, String userEmail) {
+        return messageService.markDelivered(chatId, messageId, userEmail);
+    }
+
+    @Override
     public Page<MessageReadDto> getHistoryChat(Long chatId, Pageable pageable) {
         return messageService.findByChatId(chatId, pageable);
     }

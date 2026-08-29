@@ -1,0 +1,7 @@
+:host { display: block; min-height: 100vh; padding: 2rem; background: #f5f0e8; color: #1f2933; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 2rem; }
+.reports, .audit { display: grid; gap: 1rem; max-width: 900px; }
+.report, .audit { padding: 1rem; border: 1px solid #d8cdbd; border-radius: 1rem; background: #fffdf9; }
+label { display: flex; gap: .5rem; align-items: center; margin-top: .75rem; }
+button, select { padding: .5rem .75rem; border: 1px solid #b8aa98; border-radius: .5rem; background: #fff; }
+button { margin-left: .75rem; cursor: pointer; }

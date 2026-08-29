@@ -8,7 +8,10 @@ export interface ChatSummary {
   sender: UserProfile;
   receiver: UserProfile;
   matchId: number | null;
+  unreadCount: number;
 }
+
+export type MessageDeliveryStatus = 'SENT' | 'DELIVERED' | 'READ';
 
 export interface ChatMessage {
   messageId: number;
@@ -16,6 +19,23 @@ export interface ChatMessage {
   authorId: number;
   content: string;
   createdAt: string;
+  deliveryStatus: MessageDeliveryStatus;
+  deliveredAt: string | null;
+  readAt: string | null;
+}
+
+export type ModerationStatus = 'PENDING' | 'IN_REVIEW' | 'DISMISSED' | 'ACTIONED';
+
+export interface ReportedMessage {
+  reportedMessageId: number;
+  date: string;
+  reason: string;
+  reviewed: boolean;
+  chat: ChatSummary;
+  messageId: number;
+  reporterId: number;
+  messageContent: string;
+  status: ModerationStatus;
 }
 
 export interface MessagePage {

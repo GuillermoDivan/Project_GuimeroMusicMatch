@@ -22,6 +22,10 @@ export class ChatApiService {
     return this.http.get<MessagePage>(`${appEnvironment.apiBaseUrl}/chats/${chatId}/messages`, { params });
   }
 
+  markRead(chatId: number): Observable<void> {
+    return this.http.patch<void>(`${appEnvironment.apiBaseUrl}/chats/${chatId}/read`, null);
+  }
+
   report(messageId: number, reason: string): Observable<unknown> {
     return this.http.post(`${appEnvironment.apiBaseUrl}/reported-messages`, { messageId, reason });
   }

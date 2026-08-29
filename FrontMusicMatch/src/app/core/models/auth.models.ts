@@ -7,6 +7,7 @@ export interface LoginRequest {
 
 export interface AuthSession {
   token: string;
+  refreshToken: string;
   userId: number;
 }
 

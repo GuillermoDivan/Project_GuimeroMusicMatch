@@ -6,7 +6,7 @@
 		<groupId>org.springframework.boot</groupId>
 		<artifactId>spring-boot-starter-parent</artifactId>
 		<version>4.1.1</version>
-		<relativePath/> <!-- lookup parent from repository -->
+		<relativePath/>
 	</parent>
 	<groupId>com.guimero.musicmatch</groupId>
 	<artifactId>guimero-music-match</artifactId>
@@ -117,13 +117,6 @@
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-websocket</artifactId>
 		</dependency>
-<!--
-		<dependency>
-			<groupId>org.json</groupId>
-			<artifactId>json</artifactId>
-			<version>20210307</version>
-		</dependency>
--->
     </dependencies>
 
 
@@ -171,24 +164,21 @@
 		<artifactId>jacoco-maven-plugin</artifactId>
 		<version>0.8.13</version>
 		<configuration>
-			<!-- Measure deterministic application logic, not framework/adaptor code. -->
 			<includes>
-				<include>com/c1632mjava/c1632mjava/Application/Implementations/**</include>
-				<include>com/c1632mjava/c1632mjava/Application/Services/**</include>
-				<include>com/c1632mjava/c1632mjava/Application/Validations/**</include>
-				<include>com/c1632mjava/c1632mjava/Application/Filters/**</include>
-				<include>com/c1632mjava/c1632mjava/Application/Security/**</include>
+				<include>com/guimero/musicmatch/application/implementations/**</include>
+				<include>com/guimero/musicmatch/application/services/**</include>
+				<include>com/guimero/musicmatch/application/validations/**</include>
+				<include>com/guimero/musicmatch/application/filters/**</include>
+				<include>com/guimero/musicmatch/application/security/**</include>
 			</includes>
 			<excludes>
-				<!-- Configuration and external OAuth request/redirect adapters are integration scope. -->
-				<exclude>com/c1632mjava/c1632mjava/Application/Configurations/**</exclude>
-				<exclude>com/c1632mjava/c1632mjava/Application/Security/SecurityConfiguration*</exclude>
-				<exclude>com/c1632mjava/c1632mjava/Application/Security/SpotifyAuthorizationRequestResolver*</exclude>
-				<exclude>com/c1632mjava/c1632mjava/Application/Security/SpotifyOAuthSuccessHandler*</exclude>
-				<exclude>com/c1632mjava/c1632mjava/Application/Security/SpotifyLinkIntentService*</exclude>
-				<!-- Domain models, DTOs, generated mappers and HTTP controllers are outside this unit scope. -->
-				<exclude>com/c1632mjava/c1632mjava/Domain/**</exclude>
-				<exclude>com/c1632mjava/c1632mjava/Infrastructure/**</exclude>
+				<exclude>com/guimero/musicmatch/application/configurations/**</exclude>
+				<exclude>com/guimero/musicmatch/application/security/SecurityConfiguration*</exclude>
+				<exclude>com/guimero/musicmatch/application/security/SpotifyAuthorizationRequestResolver*</exclude>
+				<exclude>com/guimero/musicmatch/application/security/SpotifyOAuthSuccessHandler*</exclude>
+				<exclude>com/guimero/musicmatch/application/security/SpotifyLinkIntentService*</exclude>
+				<exclude>com/guimero/musicmatch/domain/**</exclude>
+				<exclude>com/guimero/musicmatch/infrastructure/**</exclude>
 			</excludes>
 		</configuration>
 		<executions>

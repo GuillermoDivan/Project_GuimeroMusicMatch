@@ -1,52 +1,52 @@
-# MusicMatch · Frontend
+# MusicMatch Frontend
 
-Frontend standalone de MusicMatch construido con Angular 21. La aplicación está en español y usa el backend local en `http://localhost:8080`.
+Frontend de MusicMatch construido con Angular 21. La aplicación presenta una experiencia en español para descubrir compatibilidades musicales y mantener conversaciones privadas.
 
-## Requisitos
+## Requisitos Y Ejecución
 
-- Node.js compatible con Angular 21
-- npm 11
-- Backend MusicMatch ejecutándose en el puerto `8080`
-
-## Comandos
+- Node.js compatible con Angular 21.
+- npm 11.
+- Backend MusicMatch disponible en `http://localhost:8080`.
 
 ```bash
 npm install
 npm start
-npm run build
-npm test
-npm run e2e
 ```
 
-El servidor de desarrollo se abre en `http://localhost:4200`. La compilación de producción se genera en `dist/music-match`.
+La aplicación queda disponible en `http://localhost:4200`. La compilación se genera con `npm run build`.
 
-## Flujo de autenticación
+La verificación incluye `npm test` y `npm run e2e`.
 
-- La entrada principal navega al OAuth del backend en `http://localhost:8080/oauth2/authorization/spotify`.
-- `/` es la landing pública con Spotify como acción principal y accesos locales secundarios.
-- `/auth/callback` consume `#token=<JWT>&refresh=<REFRESH>&userId=<ID>` o `#error=<code>`, elimina el fragmento de la URL y dirige al onboarding cuando la autenticación es válida.
-- El registro local envía `POST /users/register` y, al completarse, redirige al login. El usuario inicia sesión explícitamente con `POST /users/login`.
-- El login local usa `POST /users/login` y recibe access, refresh token y rol.
-- La sesión se conserva en `localStorage`; el interceptor rota el refresh token ante un `401` y reintenta la solicitud original.
-- El logout revoca el refresh token en `POST /users/logout` y limpia la sesión local.
-- `/auth/forgot-password` solicita recuperación por email y `/auth/reset-password` consume el enlace recibido.
-- `/auth/admin-invitation` solo se abre desde un enlace de invitación administrativa y no requiere Spotify.
-- Las cuentas `ADMIN` son redirigidas al área oculta de auditorías; las cuentas `USER` continúan por onboarding.
-- `/onboarding` está protegido y permite iniciar `POST /users/spotify/link` para vincular una cuenta local con Spotify. El matching permanece bloqueado hasta completar la vinculación y las preferencias.
+## Experiencia
 
-La URL central del backend se encuentra temporalmente en `src/app/core/config/app-environment.ts`.
+- Landing pública con autenticación local y Spotify.
+- Registro, login, refresh de sesión y recuperación de contraseña.
+- Onboarding de perfil, preferencias y vinculación musical.
+- Descubrimiento de matches con porcentaje y contexto de compatibilidad.
+- Detalle de perfiles compatibles y acciones de cierre o bloqueo.
+- Bandeja de conversaciones e historial cronológico paginado.
+- Chat STOMP con envío optimista, estados de entrega, lectura y reconexión.
+- Reporte de mensajes y bloqueo desde la conversación.
+- Edición de perfil, avatar, preferencias, Spotify, bloqueados y cuenta.
+- Área ADMIN para reportes, auditoría e invitaciones administrativas.
 
-`npm test` ejecuta las pruebas unitarias y de componentes con Vitest. `npm run e2e` ejecuta Playwright con la API simulada; la primera ejecución puede requerir `npx playwright install chromium`.
+## Arquitectura Frontend
 
-## Arquitectura
-
-- `core/auth`: cliente de autenticación, sesión y traducción de errores.
-- `core/http`: interceptor Bearer y limpieza de sesión ante respuestas 401.
-- `core/guards`: guards de sesión y visitante.
-- `core/models` y `core/config`: contratos API tipados y configuración local.
-- `features/auth`: login, registro y callback OAuth cargados de forma diferida.
-- `features/onboarding`: vinculación de Spotify, perfil inicial y preferencias.
+- `core/auth`: sesión, autenticación y ciclo de tokens.
+- `core/http`: interceptor Bearer y tratamiento de reautenticación.
+- `core/guards`: protección de rutas de usuario y administración.
+- `core/models`: contratos API tipados.
+- `core/api`: clientes HTTP y cliente STOMP.
+- `features/auth`: landing, registro, login, callback OAuth y recuperación.
+- `features/onboarding`: perfil inicial, Spotify y preferencias.
 - `features/matching`: descubrimiento, detalle y acciones del match.
-- `features/chat`: bandeja paginada, historial cronológico, STOMP autenticado, envío optimista, reportes y bloqueo.
-- `features/profile`: edición del perfil, preferencias, avatar, Spotify, bloqueados y desactivación.
-- `shared`: marca, composición visual común y pantalla 404.
+- `features/chat`: bandeja, historial, tiempo real, reportes y bloqueo.
+- `features/profile`: edición, preferencias, avatar, Spotify y cuenta.
+- `features/admin`: moderación y auditoría.
+- `shared`: marca y componentes visuales compartidos.
+
+## Contratos De Integración
+
+Angular consume exclusivamente los endpoints de MusicMatch. Spotify no se invoca desde el navegador: el backend gestiona OAuth, sincroniza los datos musicales y emite la sesión de la aplicación.
+
+La mensajería utiliza STOMP sobre WebSocket con el JWT en el frame de conexión. Los contratos HTTP y los modelos TypeScript mantienen una correspondencia explícita con el backend.

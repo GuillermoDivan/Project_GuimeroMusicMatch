@@ -66,4 +66,23 @@ describe('authInterceptor', () => {
     await expect(firstValueFrom(TestBed.runInInjectionContext(() => authInterceptor(new HttpRequest('GET', `${appEnvironment.apiBaseUrl}/users`), () => throwError(() => ({ status: 401 })))))).rejects.toEqual({ status: 401 });
     expect(router.navigate).not.toHaveBeenCalled();
   });
+
+  it('preserves ADMIN without USER privileges when refreshing administration', async () => {
+    const refreshed = { token: 'admin-new', refreshToken: 'admin-refresh-new', userId: 9, role: 'ADMIN' as const };
+    const authApi = TestBed.inject(AuthApiService) as unknown as { refresh: ReturnType<typeof vi.fn> };
+    authApi.refresh.mockReturnValue(of(refreshed));
+    TestBed.inject(SessionService).setSession({ token: 'admin-old', refreshToken: 'admin-refresh', userId: 9, role: 'ADMIN' });
+    const authorizations: (string | null)[] = [];
+    await firstValueFrom(TestBed.runInInjectionContext(() => authInterceptor(
+      new HttpRequest('GET', `${appEnvironment.apiBaseUrl}/admin/reports`),
+      (request) => {
+        authorizations.push(request.headers.get('Authorization'));
+        return authorizations.length === 1 ? throwError(() => ({ status: 401 })) : of(new HttpResponse({ status: 200 }));
+      },
+    )));
+    expect(authorizations).toEqual(['Bearer admin-old', 'Bearer admin-new']);
+    expect(authApi.refresh).toHaveBeenCalledWith('admin-refresh');
+    expect(TestBed.inject(SessionService).session()).toEqual(refreshed);
+    expect(router.navigate).not.toHaveBeenCalled();
+  });
 });

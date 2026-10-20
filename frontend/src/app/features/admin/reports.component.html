@@ -1,1 +1,67 @@
-<main class="admin-page"><header><app-brand /><h1>Moderación de reportes</h1></header><section class="invite"><h2>Invitar administrador</h2><form (ngSubmit)="invite()"><input name="inviteEmail" [(ngModel)]="inviteEmail" type="email" required placeholder="admin@correo.com" aria-label="Email del administrador" /><button type="submit">Enviar invitación</button></form>@if (inviteNotice()) { <p role="status">{{ inviteNotice() }}</p> }</section>@if (loading()) { <p>Cargando reportes...</p> } @else if (errorMessage()) { <p role="alert">{{ errorMessage() }}</p> } @else { <section class="reports">@for (report of reports(); track report.reportedMessageId) { <article class="report"><p><strong>Mensaje:</strong> {{ report.messageContent }}</p><p><strong>Motivo:</strong> {{ report.reason }}</p><small>{{ report.date | date:'dd/MM/yyyy HH:mm' }}</small><label>Estado <select [value]="report.status" (change)="update(report, $event)">@for (status of statuses; track status) { <option [value]="status">{{ status }}</option> }</select></label><button type="button" (click)="history(report)">Ver historial</button></article> } @empty { <p>No hay reportes.</p> }</section> } @if (auditMessages(); as history) { <section class="audit"><h2>Historial de auditoría</h2>@for (message of history.content; track message.messageId) { <p><small>{{ message.createdAt | date:'dd/MM HH:mm' }}</small> {{ message.content }}</p> }</section> }</main>
+<main class="admin-page">
+  <header><app-brand /><h1>Moderación de reportes</h1></header>
+  <section class="invite">
+    <h2>Invitar administrador</h2>
+    <form (ngSubmit)="invite()">
+      <input name="inviteEmail" [(ngModel)]="inviteEmail" type="email" required placeholder="admin@correo.com" aria-label="Email del administrador" />
+      <button type="submit">Enviar invitación</button>
+    </form>
+    @if (inviteNotice()) { <p role="status">{{ inviteNotice() }}</p> }
+  </section>
+
+  <section class="reports" aria-label="Reportes" [attr.aria-busy]="loading()">
+    @if (loading()) {
+      <p role="status">Cargando reportes...</p>
+    } @else if (errorMessage()) {
+      <p role="alert">{{ errorMessage() }}</p>
+      <button type="button" (click)="load()">Reintentar reportes</button>
+    } @else if (reportsPage(); as page) {
+      @for (report of page.content; track report.reportedMessageId) {
+        <article class="report">
+          <p><strong>Mensaje:</strong> {{ report.messageContent }}</p>
+          <p><strong>Motivo:</strong> {{ report.reason }}</p>
+          <small>{{ report.date | date:'dd/MM/yyyy HH:mm' }}</small>
+          <label>Estado
+            <select [value]="report.status" [disabled]="updating()[report.reportedMessageId]" (change)="update(report, $event)">
+              @for (status of statuses; track status) { <option [value]="status">{{ status }}</option> }
+            </select>
+          </label>
+          @if (updating()[report.reportedMessageId]) { <p role="status">Actualizando estado...</p> }
+          @if (updateErrors()[report.reportedMessageId]; as error) { <p role="alert">{{ error }}</p> }
+          <button type="button" (click)="history(report)">Ver historial</button>
+        </article>
+      } @empty { <p>No hay reportes.</p> }
+      @if (page.totalPages > 0) {
+        <nav aria-label="Páginas de reportes">
+          <button type="button" [disabled]="page.first || page.number === 0" (click)="moveReports(-1)">Reportes anteriores</button>
+          <span>Página {{ page.number + 1 }} de {{ page.totalPages }} de reportes</span>
+          <button type="button" [disabled]="page.last || page.number + 1 >= page.totalPages" (click)="moveReports(1)">Reportes siguientes</button>
+        </nav>
+      }
+    }
+  </section>
+
+  @if (selectedChatId() !== null) {
+    <section class="audit" aria-label="Historial de auditoría" [attr.aria-busy]="historyLoading()">
+      <h2>Historial de auditoría · Conversación {{ selectedChatId() }}</h2>
+      <p>Página inicial: mensajes recientes. Avanza para consultar mensajes más antiguos.</p>
+      @if (historyLoading()) {
+        <p role="status">Cargando historial...</p>
+      } @else if (historyError()) {
+        <p role="alert">{{ historyError() }}</p>
+        <button type="button" (click)="loadHistory()">Reintentar historial</button>
+      } @else if (auditMessages(); as history) {
+        @for (message of history.content; track message.messageId) {
+          <p class="audit-message"><small>{{ message.createdAt | date:'dd/MM HH:mm' }}</small> {{ message.content }}</p>
+        } @empty { <p>No hay mensajes en esta conversación.</p> }
+        @if (history.totalPages > 0) {
+          <nav aria-label="Páginas del historial">
+            <button type="button" [disabled]="history.first || history.number === 0" (click)="moveHistory(-1)">Mensajes más recientes</button>
+            <span>Página {{ history.number + 1 }} de {{ history.totalPages }} del historial</span>
+            <button type="button" [disabled]="history.last || history.number + 1 >= history.totalPages" (click)="moveHistory(1)">Mensajes más antiguos</button>
+          </nav>
+        }
+      }
+    </section>
+  }
+</main>

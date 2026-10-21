@@ -1,8 +1,11 @@
-import { Component, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { EMPTY, MonoTypeOperatorFunction, defer, takeUntil } from 'rxjs';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthApiService } from '../../core/auth/auth-api.service';
 import { SessionService } from '../../core/auth/session.service';
+import { SessionLifecycleService } from '../../core/auth/session-lifecycle.service';
 import { PreferencesApiService } from '../../core/api/preferences-api.service';
 import { UserApiService } from '../../core/api/user-api.service';
 import { appEnvironment } from '../../core/config/app-environment';
@@ -13,10 +16,12 @@ import {
   UserUpdateRequest,
 } from '../../core/models/profile.models';
 import { BrandComponent } from '../../shared/brand/brand.component';
+import { profileImageUrl } from '../../core/models/profile-image';
+import { LocationControlComponent } from '../../shared/location/location-control.component';
 
 @Component({
   selector: 'app-profile',
-  imports: [BrandComponent, RouterLink, ReactiveFormsModule],
+  imports: [BrandComponent, RouterLink, ReactiveFormsModule, LocationControlComponent],
   templateUrl: './profile.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './profile.component.scss',
@@ -26,10 +31,15 @@ export class ProfileComponent implements OnInit {
   private readonly preferencesApi = inject(PreferencesApiService);
   private readonly authApi = inject(AuthApiService);
   private readonly session = inject(SessionService);
+  private readonly viewGeneration = this.session.generation();
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly lifecycle = inject(SessionLifecycleService);
   private readonly router = inject(Router);
   protected readonly profile = signal<UserProfile | null>(null);
   protected readonly preferences = signal<MatchPreferences | null>(null);
   protected readonly blocked = signal<UserProfile[]>([]);
+  protected readonly preferencesState = signal<'loading' | 'exists' | 'absent' | 'error'>('loading');
+  protected readonly blockedState = signal<'loading' | 'exists' | 'error'>('loading');
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
   protected readonly errorMessage = signal('');
@@ -49,9 +59,9 @@ export class ProfileComponent implements OnInit {
     female: [false],
     male: [false],
     other: [false],
-    minAge: [18],
-    maxAge: [45],
-    distance: ['CERCA'],
+    minAge: [18, [Validators.required, Validators.min(18), Validators.max(100)]],
+    maxAge: [45, [Validators.required, Validators.min(18), Validators.max(100)]],
+    distance: ['', Validators.required],
     compatibilityPercentage: ['NO_DESAFINAN'],
     longTermRelationship: [true],
     justFriends: [false],
@@ -64,7 +74,7 @@ export class ProfileComponent implements OnInit {
       void this.router.navigate(['/auth/login']);
       return;
     }
-    this.userApi.getById(userId).subscribe({
+    this.userApi.getById(userId).pipe(this.withinView()).subscribe({
       next: (profile) => {
         this.profile.set(profile);
         this.profileForm.patchValue({
@@ -84,18 +94,26 @@ export class ProfileComponent implements OnInit {
         this.loading.set(false);
       },
     });
-    this.preferencesApi.getByUserId(userId).subscribe({
+    this.loadPreferences();
+    this.loadBlocked();
+  }
+
+  protected loadPreferences(): void {
+    const userId = this.session.userId();
+    if (!userId) return;
+    this.preferencesState.set('loading');
+    this.preferencesApi.getByUserId(userId).pipe(this.withinView()).subscribe({
       next: (preferences) => {
         this.preferences.set(preferences);
+        this.preferencesState.set('exists');
         this.preferencesForm.patchValue({
           ...preferences,
-          distance: preferences.distance ?? 'CERCA',
+          distance: preferences.distance ?? '',
           compatibilityPercentage: preferences.compatibilityPercentage ?? 'NO_DESAFINAN',
         });
       },
-      error: () => undefined,
+      error: error => this.preferencesState.set(error.status === 404 ? 'absent' : 'error'),
     });
-    this.loadBlocked(userId);
   }
 
   protected saveProfile(): void {
@@ -105,7 +123,7 @@ export class ProfileComponent implements OnInit {
     this.notice.set('');
     this.errorMessage.set('');
     const request = { ...this.profileForm.getRawValue(), userId } as UserUpdateRequest;
-    this.userApi.update(userId, request).subscribe({
+    this.userApi.update(userId, request).pipe(this.withinView()).subscribe({
       next: (profile) => {
         this.profile.set(profile);
         this.notice.set('Perfil guardado.');
@@ -120,7 +138,12 @@ export class ProfileComponent implements OnInit {
 
   protected savePreferences(): void {
     const userId = this.session.userId();
-    if (!userId || this.preferencesForm.value.minAge! > this.preferencesForm.value.maxAge!) {
+    this.notice.set('');
+    if (!['exists', 'absent'].includes(this.preferencesState())) {
+      this.errorMessage.set('Carga tus preferencias antes de guardar.');
+      return;
+    }
+    if (!userId || this.preferencesForm.invalid || this.preferencesForm.value.minAge! > this.preferencesForm.value.maxAge!) {
       this.errorMessage.set('Revisa el rango de edad.');
       return;
     }
@@ -130,9 +153,10 @@ export class ProfileComponent implements OnInit {
     const operation = this.preferences()
       ? this.preferencesApi.update(userId, request)
       : this.preferencesApi.create(userId, request);
-    operation.subscribe({
+    operation.pipe(this.withinView()).subscribe({
       next: (preferences) => {
         this.preferences.set(preferences);
+        this.preferencesState.set('exists');
         this.notice.set('Preferencias guardadas.');
         this.saving.set(false);
       },
@@ -147,7 +171,9 @@ export class ProfileComponent implements OnInit {
     const file = (event.target as HTMLInputElement).files?.[0];
     const userId = this.session.userId();
     if (!file || !userId) return;
-    this.userApi.uploadPhoto(userId, file).subscribe({
+    this.notice.set('');
+    this.errorMessage.set('');
+    this.userApi.uploadPhoto(userId, file).pipe(this.withinView()).subscribe({
       next: (profile) => {
         this.profile.set(profile);
         this.profileForm.controls.photo.setValue(profile.photo ?? '');
@@ -160,6 +186,7 @@ export class ProfileComponent implements OnInit {
   protected linkSpotify(): void {
     this.authApi
       .linkSpotify()
+      .pipe(this.withinView())
       .subscribe({
         next: ({ authorizationPath }) =>
           window.location.assign(`${appEnvironment.apiBaseUrl}${authorizationPath}`),
@@ -170,7 +197,7 @@ export class ProfileComponent implements OnInit {
   protected unban(user: UserProfile): void {
     const userId = this.session.userId();
     if (!userId || !window.confirm(`¿Desbloquear a ${user.name ?? 'esta persona'}?`)) return;
-    this.userApi.unban(userId, user.userId).subscribe({
+    this.userApi.unban(userId, user.userId).pipe(this.withinView()).subscribe({
       next: () => {
         this.blocked.update((users) => users.filter((blocked) => blocked.userId !== user.userId));
         this.notice.set('Persona desbloqueada.');
@@ -186,7 +213,7 @@ export class ProfileComponent implements OnInit {
       !window.confirm('Te enviaremos un correo para reactivar la cuenta. ¿Desactivarla ahora?')
     )
       return;
-    this.userApi.toggleActive(userId).subscribe({
+    this.userApi.toggleActive(userId).pipe(this.withinView()).subscribe({
       next: () => {
         this.session.clear();
         void this.router.navigate(['/auth/login']);
@@ -196,33 +223,26 @@ export class ProfileComponent implements OnInit {
   }
 
   protected logout(): void {
-    const refreshToken = this.session.refreshToken();
-    if (!refreshToken) {
-      this.session.clear();
-      void this.router.navigate(['/auth/login']);
-      return;
-    }
-    this.authApi.logout(refreshToken).subscribe({
-      next: () => {
-        this.session.clear();
-        void this.router.navigate(['/auth/login']);
-      },
-      error: () => {
-        this.session.clear();
-        void this.router.navigate(['/auth/login']);
-      },
-    });
+    this.lifecycle.logout();
   }
 
   protected imageUrl(photo: string | null): string {
-    return photo?.startsWith('/')
-      ? `${appEnvironment.apiBaseUrl}${photo}`
-      : photo || '/default-avatar.svg';
+    return profileImageUrl(photo);
   }
 
-  private loadBlocked(userId: number): void {
+  protected loadBlocked(): void {
+    const userId = this.session.userId();
+    if (!userId) return;
+    this.blockedState.set('loading');
     this.userApi
       .getBanned(userId)
-      .subscribe({ next: (users) => this.blocked.set(users), error: () => undefined });
+      .pipe(this.withinView())
+      .subscribe({ next: (users) => { this.blocked.set(users); this.blockedState.set('exists'); }, error: () => this.blockedState.set('error') });
+  }
+
+  private withinView<T>(): MonoTypeOperatorFunction<T> {
+    return source => defer(() => this.destroyRef.destroyed || this.viewGeneration !== this.session.generation()
+      ? EMPTY
+      : source.pipe(takeUntil(this.session.invalidated), takeUntilDestroyed(this.destroyRef)));
   }
 }

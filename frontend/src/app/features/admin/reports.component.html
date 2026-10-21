@@ -1,5 +1,5 @@
 <main class="admin-page">
-  <header><app-brand /><h1>Moderación de reportes</h1></header>
+  <header><app-brand /><h1>Moderación de reportes</h1><button type="button" (click)="lifecycle.logout()">Cerrar sesión</button></header>
   <section class="invite">
     <h2>Invitar administrador</h2>
     <form (ngSubmit)="invite()">

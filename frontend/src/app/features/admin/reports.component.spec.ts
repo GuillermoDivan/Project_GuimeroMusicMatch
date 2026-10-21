@@ -254,19 +254,25 @@ describe('AdminReportsComponent — fase D', () => {
     expect(list.cancelled).toBe(true);
   });
 
-  it('preserva el flujo existente de invitación sin ampliar su contrato', () => {
+  it('032-C confirma solicitud202 sin prometer entrega y conserva email/error ante503', () => {
     http.expectOne(reportsUrl()).flush(reports([], 0, 0));
     component['invite']();
     component['inviteEmail'] = ' admin@example.test ';
     component['invite']();
     const request = http.expectOne(`${base}/invitations`);
     expect(request.request.body).toEqual({ email: 'admin@example.test' });
-    request.flush(null);
-    expect(component['inviteNotice']()).toBe('Invitación enviada.');
+    request.flush(null, { status: 202, statusText: 'Accepted' });
+    render();
+    expect(component['inviteNotice']()).toBe('Solicitud de invitación aceptada.');
+    expect(fixture.nativeElement.querySelector('.invite [role=status]').textContent).toBe('Solicitud de invitación aceptada.');
     expect(component['inviteEmail']).toBe('');
     component['inviteEmail'] = 'admin@example.test';
     component['invite']();
-    http.expectOne(`${base}/invitations`).flush('', { status: 500, statusText: 'Error' });
+    expect(component['inviteNotice']()).toBe('');
+    http.expectOne(`${base}/invitations`).flush({ status: 503, message: 'No se pudo procesar la solicitud de invitación.' }, { status: 503, statusText: 'Service Unavailable' });
+    render();
     expect(component['inviteNotice']()).toBe('No pudimos enviar la invitación.');
+    expect(fixture.nativeElement.querySelector('.invite [role=status]').textContent).toBe('No pudimos enviar la invitación.');
+    expect(component['inviteEmail']).toBe('admin@example.test');
   });
 });

@@ -16,6 +16,12 @@ import org.springframework.http.HttpHeaders;
 
 @RestControllerAdvice
 public class ErrorManager {
+    @ExceptionHandler(GeographyRequiredException.class)
+    public ResponseEntity<?> geography(GeographyRequiredException exception) {
+        return ResponseEntity.status(409).header("Cache-Control", "no-store")
+                .body(java.util.Map.of("code", exception.code(), "message",
+                        exception.code().equals("DISTANCE_REQUIRED") ? "Elige un radio en tu perfil." : "Actualiza tu ubicación en tu perfil."));
+    }
 
     @ExceptionHandler({EntityNotFoundException.class, ChatNotFoundException.class,
             MatchNotFoundException.class, MessageNotFoundException.class, UserNotFoundException.class})

@@ -37,7 +37,7 @@ test('login ADMIN conserva solo navegación administrativa sin llamar APIs USER'
   await expect(page).toHaveURL(/\/admin\/reports$/);
   await expect(page.getByRole('heading', { name: 'Moderación de reportes' })).toBeVisible();
   for (const path of [...participantPaths, ...guestPaths]) {
-    await page.goto(path);
+    await page.goto(path, { waitUntil: 'domcontentloaded' });
     await expect(page).toHaveURL(/\/admin\/reports$/);
     await expect(page.getByRole('heading', { name: 'Moderación de reportes' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Vincular Spotify' })).toHaveCount(0);

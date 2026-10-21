@@ -26,8 +26,8 @@ $inspection = docker inspect $ContainerName
 if ($LASTEXITCODE -ne 0) { throw 'Cannot inspect the target MySQL container.' }
 $target = ($inspection | ConvertFrom-Json)[0]
 if (!$target.State.Running -or $target.Config.Labels.project -ne 'musicmatch' -or
-        $target.Config.Labels.change -ne 'MUMA-033') {
-    throw 'Target must be a running MusicMatch MUMA-033 test container.'
+        $target.Config.Labels.change -notin @('MUMA-033','MUMA-031')) {
+    throw 'Target must be a running MusicMatch MUMA-033/031 test container.'
 }
 
 $backend = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path

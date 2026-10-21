@@ -11,14 +11,15 @@ import com.guimero.musicmatch.domain.repositories.UserRepository;
 import com.guimero.musicmatch.infrastructure.errors.UserAlreadyExistsException;
 import com.guimero.musicmatch.infrastructure.errors.UserNotFoundException;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.mail.MailException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -30,7 +31,6 @@ import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
-@Slf4j
 public class AdminInvitationService {
     private final AdminInvitationRepository invitationRepository;
     private final UserRepository userRepository;
@@ -66,7 +66,8 @@ public class AdminInvitationService {
         invitation.setInvitedBy(admin);
         invitation.setCreatedAt(LocalDateTime.now());
         invitation.setExpiresAt(LocalDateTime.now().plusHours(tokenTtlHours));
-        invitationRepository.save(invitation);
+        // Detect persistence failures before handing the token to the mail transport.
+        invitationRepository.saveAndFlush(invitation);
 
         SimpleMailMessage mail = new SimpleMailMessage();
         mail.setFrom(sender);
@@ -86,7 +87,8 @@ public class AdminInvitationService {
         try {
             mailSender.send(mail);
         } catch (MailException exception) {
-            log.error("No se pudo enviar la invitación ADMIN a {}", email, exception);
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "No se pudo preparar el correo de invitación. Inténtalo nuevamente.");
         }
     }
 

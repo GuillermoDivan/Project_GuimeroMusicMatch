@@ -114,13 +114,23 @@ para ampliar budgets. Se escriben cobertura, `dist` y `test-results` locales;
 no versionar artefactos ni modificar lockfile por inferencia.
 
 `npm ci` puede terminar correctamente y avisar vulnerabilidades: conservar el
-aviso por separado; los gates funcionales no lo corrigen. Al 2026-10-21 el lock
-incluye Angular build22.2.3→Vite8.3.0 (también alcanzable desde Vitest), con avisos
-moderado/alto de integración de editor en Windows, incluido
+aviso por separado; los gates funcionales no lo corrigen. La validación local
+del 2026-10-21 con `npm audit --json --include=dev`, contra el registro público
+npm, informó0avisos (info/low/moderate/high/critical) con Vite8.3.3 instalado.
+El override raíz exacto y temporal `vite: 8.3.3` sustituye deliberadamente el pin
+Vite8.3.0 de Angular build22.2.3 y cubre también Vitest; Angular22.2.3,
+TypeScript6.0.3 y Vitest4.1.11 se mantienen.8.3.3 es el primer parche de la rama
+8.3 para [GHSA-698v-4r3x-3vcv](https://github.com/advisories/GHSA-698v-4r3x-3vcv),
+[GHSA-r825-w8mm-5pxw](https://github.com/advisories/GHSA-r825-w8mm-5pxw) y
 [GHSA-587h-7wmj-h5pm](https://github.com/advisories/GHSA-587h-7wmj-h5pm).
-No se demostró explotación; dev-only/loopback **no** prueban inmunidad. No usar
-endpoints de apertura de editor ni payloads para esta receta, ni aplicar audit
-fix/overrides/downgrades por inferencia; aquí no se cambia el stack/lockfile.
+El resultado corresponde a esa resolución y fecha, no garantiza ausencia
+universal o futura de vulnerabilidades ni borra los avisos históricos.
+Retirar el override cuando una versión oficial estable compatible del builder
+incorpore Vite corregido requiere revisar la cadena/peers, regenerar el lock y
+repetir instalación limpia, `npm ls --all`, auditoría completa y gates sin él;
+la mera publicación no basta. No se demostró explotación; dev-only/loopback
+**no** prueban inmunidad. No usar endpoints de apertura de editor ni payloads,
+ni aplicar audit fix/downgrades u otros overrides por inferencia.
 
 E2E intercepta API y WebSocket y falla ante llamadas API no simuladas. Las
 pruebas geográficas reemplazan `navigator.geolocation`: no usan GPS, permisos

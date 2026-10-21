@@ -61,6 +61,8 @@ Statutory rights/exceptions, including fair use where applicable, remain intact.
 
 ### Existing features and local development
 
+[Local verification guide (Spanish)](docs/local-verification.md): independent H2, frontend coverage/build/headless mock E2E, and opt-in disposable MySQL checks.
+
 <details>
 <summary>Expand the preserved feature list, location/privacy contract, SQL installation and local commands</summary>
 
@@ -173,6 +175,8 @@ Copyright 2026 GuillermoDivan se aplica **sólo a sus aportaciones propias**. La
 Los derechos y excepciones legales, incluido el fair use donde proceda, permanecen intactos. Estos términos no garantizan protección completa del producto mixto ni exclusividad retroactiva. Se recomienda revisión jurídica profesional, sin afirmar que haya ocurrido; los límites de garantías/responsabilidad rigen sólo en lo permitido por la ley. **El texto íntegro de las condiciones propias está en español en [LICENSE](LICENSE); el resumen inglés no es una concesión separada.**
 
 ### Funcionalidades existentes y desarrollo local
+
+[Guía de verificación local](docs/local-verification.md): niveles independientes de H2, cobertura/build/E2E headless simulado del frontend y MySQL descartable opt-in.
 
 <details>
 <summary>Desplegar la lista conservada de funcionalidades, contrato de ubicación/privacidad, instalación SQL y comandos locales</summary>

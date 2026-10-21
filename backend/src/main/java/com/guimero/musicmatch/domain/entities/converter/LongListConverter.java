@@ -4,8 +4,8 @@ import jakarta.persistence.AttributeConverter;
 import jakarta.persistence.Converter;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
+import java.nio.charset.StandardCharsets;
 
 @Converter
 public class LongListConverter implements AttributeConverter<List<Long>, byte[]> {
@@ -18,31 +18,28 @@ public class LongListConverter implements AttributeConverter<List<Long>, byte[]>
                 builder.append(number).append(",");
             }
 
-            return builder.toString().getBytes();
+            return builder.toString().getBytes(StandardCharsets.UTF_8);
         }
         return null;
     }
 
     @Override
     public List<Long> convertToEntityAttribute(byte[] dbData) {
-        if (dbData != null) {
-            String dataString = new String(dbData);
+        if (dbData == null) return null;
+        String dataString = new String(dbData, StandardCharsets.UTF_8).trim();
+        boolean bracketed = dataString.startsWith("[") && dataString.endsWith("]");
+        if (bracketed) dataString = dataString.substring(1, dataString.length() - 1).trim();
 
-            if (dataString.startsWith("[") && dataString.endsWith("]")) {
-                dataString = dataString.substring(1, dataString.length() - 1);
-            }
+        List<Long> longList = new ArrayList<>();
+        if (dataString.isEmpty()) return longList;
 
-            ArrayList<String> stringArray = new ArrayList<>(Arrays.asList(dataString.split(",")));
-
-            List<Long> longList = new ArrayList<>();
-
-            for (String str : stringArray) {
-                longList.add(Long.parseLong(str.trim()));
-            }
-
-            return longList;
-        } else {
-            return null;
+        String[] values = dataString.split(",", -1);
+        int length = values.length;
+        // El writer existente termina en coma; no descartar huecos internos ni datos corruptos.
+        if (!bracketed && length > 1 && values[length - 1].isEmpty()) length--;
+        for (int index = 0; index < length; index++) {
+            longList.add(Long.parseLong(values[index].trim()));
         }
+        return longList;
     }
 }

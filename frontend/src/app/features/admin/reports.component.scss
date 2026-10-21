@@ -5,3 +5,9 @@ header { display: flex; align-items: center; justify-content: space-between; gap
 label { display: flex; gap: .5rem; align-items: center; margin-top: .75rem; }
 button, select { padding: .5rem .75rem; border: 1px solid #b8aa98; border-radius: .5rem; background: #fff; }
 button { margin-left: .75rem; cursor: pointer; }
+.invite, .reports, .audit { margin-bottom: 1.5rem; }
+nav { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; }
+nav button { margin-left: 0; }
+button:disabled, select:disabled { opacity: .55; cursor: not-allowed; }
+[role='alert'] { color: #9c2525; }
+.audit-message { overflow-wrap: anywhere; }

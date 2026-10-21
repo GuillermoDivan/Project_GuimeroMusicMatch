@@ -40,6 +40,7 @@ test('la landing es accesible sin backend', async ({ page }) => {
   await expect(page).toHaveTitle('MusicMatch | Afinidad musical');
   await expect(page.getByRole('link', { name: 'MusicMatch, inicio', exact: true }).first()).toHaveText('MusicMatch');
   await expect(page.getByRole('link', { name: /crear cuenta/i })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Spotify/i }).or(page.getByRole('link', { name: /Spotify/i }))).toBeVisible();
 });
 
 test('inicia sesión local y conserva la sesión completa', async ({ page }) => {
@@ -85,7 +86,7 @@ test('muestra un error cuando el login local es rechazado', async ({ page }) => 
 
 test('solicita recuperación de contraseña sin revelar la existencia de la cuenta', async ({ page }) => {
   await page.route('**/users/password/forgot', async (route) => {
-    await route.fulfill({ status: 204 });
+    await route.fulfill({ status: 202 });
   });
   await page.goto('/auth/forgot-password');
   await page.getByLabel('Correo electrónico').fill('ana@example.com');

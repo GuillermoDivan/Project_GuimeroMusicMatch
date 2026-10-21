@@ -12,6 +12,17 @@ MusicMatch connects people through shared musical tastes and provides private co
 - Paginated chat history and authenticated WebSocket/STOMP messaging.
 - Message reports, blocking, administrator audit and administrator invitations.
 
+### Private location and new matches
+Reception, expiry checks and cleanup use the database's UTC clock, also used by SQL matching; browser and application-host clocks cannot extend or delay that validity window. Each precheck commits before candidate selection, then each eligible pair and its chat commit atomically. If a later pair fails, generation reports an error while previously committed relationships remain available; retrying does not duplicate them.
+
+Onboarding and profile offer an explicit consent button for a single browser location reading, never background tracking. Only the latest point, rounded by the server to four decimal places, is stored for 30 days (720 hours). Revoking location or deactivating the account deletes it; expired points stop being eligible immediately and are deleted by a 60-second cleanup cycle, with recovery cleanup at startup. Infrastructure backups/binlogs are outside this active-store deletion guarantee. Coordinates and exact distances are not published. Use HTTPS outside localhost; a browser position is not proof of physical presence.
+
+New matches require both users' current locations and inclusive maximum radii: **MUY_CERCA 5 km, CERCA 25 km, LEJOS 100 km, MUY_LEJOS 500 km**. Both radii must hold. Missing locations or radii block new generation with an actionable profile message; existing matches and conversations remain unchanged. Four-decimal quantization can affect eligibility near a boundary; musical Jaccard scores are unchanged.
+
+The private owner-only resource is `GET/PUT/DELETE /users/{userId}/location`. GET returns status/timestamps and a private strong ETag, never coordinates. Each consented capture starts with GET; PUT sends only latitude/longitude/consent and that concrete ETag in `If-Match` (428 if missing, 412 if obsolete). A conflict requires a new explicit capture, not replay. DELETE is idempotent. Responses use `no-store`; ADMIN cannot use this resource.
+
+Install geographic SQL explicitly in the verified MusicMatch database after Hibernate has created/updated its tables: execute `backend/stored_procedures/AlgorithmMatches.sql` with a MySQL client and the selected database, then inspect `SHOW CREATE PROCEDURE generateAlgorithm` and `SHOW CREATE FUNCTION geo_eligible`, `geo_distance_km`, `geo_radius_km`. The script replaces these routines; take generation offline during replacement and do not resume if installation fails. Hibernate does **not** install routines. Configure the MySQL session in UTC (Connector/J `connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true`) and verify `SELECT DATABASE(), @@session.time_zone, UTC_TIMESTAMP(6)`. No coordinate backfill or automatic demo consent is performed.
+
 ### Structure and technologies
 - `backend/`: Java 26, Spring Boot 4.1.1, Maven Wrapper, Spring Data JPA/MySQL, Spring Security, OAuth2/JWT, MapStruct, Spring Mail and STOMP.
 - `frontend/`: Angular 22.2.3, TypeScript 6.0.3, RxJS and STOMP client; `core`, `shared` and feature areas.
@@ -51,6 +62,17 @@ MusicMatch conecta personas por sus gustos musicales y ofrece conversaciones pri
 - Compatibilidad simétrica Jaccard por artistas, descubrimiento y acciones sobre matches.
 - Historial paginado y mensajería autenticada WebSocket/STOMP.
 - Reportes, bloqueos, auditoría administrativa e invitaciones ADMIN.
+
+### Ubicación privada y nuevos matches
+Recepción, vigencia y limpieza usan el reloj UTC de la base, el mismo del matching SQL; ni el reloj del navegador ni el del host de aplicación prolongan o retrasan esa ventana. El precheck confirma antes de seleccionar candidatos y cada par elegible confirma junto a su chat de forma atómica. Si falla un par posterior, la generación informa un error pero conserva las relaciones ya confirmadas; reintentar no las duplica.
+
+Onboarding y perfil ofrecen un botón de consentimiento explícito para una sola lectura del navegador, nunca seguimiento continuo. Se guarda únicamente el último punto, redondeado por servidor a cuatro decimales, durante 30 días (720 horas). Retirar ubicación o desactivar cuenta lo borra; al caducar deja de ser elegible inmediatamente y se elimina en el siguiente ciclo de limpieza de 60 segundos, con limpieza de recuperación al arrancar. El borrado del almacén activo no garantiza borrado de backups/binlogs de infraestructura. No se publican coordenadas ni distancias exactas. Usar HTTPS fuera de localhost; la lectura del navegador no prueba presencia física.
+
+Los nuevos matches requieren ubicación vigente y un radio máximo inclusivo para ambas personas: **MUY_CERCA 5 km, CERCA 25 km, LEJOS 100 km, MUY_LEJOS 500 km**. Deben cumplirse ambos radios. Sin ubicación o radio se pide corregir el perfil, sin generar ni alterar matches/conversaciones existentes. La cuantización a cuatro decimales puede afectar bordes; no cambia la puntuación musical Jaccard.
+
+El recurso privado del propietario es `GET/PUT/DELETE /users/{userId}/location`. GET devuelve sólo estado/fechas y ETag fuerte privado. Cada captura consentida comienza por GET; PUT envía únicamente latitude/longitude/consent y ese ETag concreto en `If-Match` (428 si falta, 412 si quedó obsoleto). Un conflicto requiere otra captura explícita, no reenvío. DELETE es idempotente. Respuestas `no-store`; ADMIN no tiene acceso a este recurso.
+
+Instalar SQL geográfico explícitamente en la base MusicMatch verificada después de crear/actualizar tablas con Hibernate: ejecutar `backend/stored_procedures/AlgorithmMatches.sql` con un cliente MySQL y la base seleccionada; comprobar `SHOW CREATE PROCEDURE generateAlgorithm` y `SHOW CREATE FUNCTION geo_eligible`, `geo_distance_km`, `geo_radius_km`. El script reemplaza esas rutinas: detener generación durante el reemplazo y no reanudar si falla. Hibernate **no** instala rutinas. Configurar sesión MySQL UTC (Connector/J `connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true`) y comprobar `SELECT DATABASE(), @@session.time_zone, UTC_TIMESTAMP(6)`. Sin backfill de puntos ni consentimiento automático de demo.
 
 ### Estructura y tecnologías
 - `backend/`: Java 26, Spring Boot 4.1.1, Maven Wrapper, Spring Data JPA/MySQL, Spring Security, OAuth2/JWT, MapStruct, Spring Mail y STOMP.

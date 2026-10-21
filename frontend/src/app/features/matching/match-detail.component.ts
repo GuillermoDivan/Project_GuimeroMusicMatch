@@ -1,9 +1,11 @@
-import { Component, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { EMPTY, MonoTypeOperatorFunction, defer, takeUntil } from 'rxjs';
 import { DecimalPipe } from '@angular/common';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatchingApiService } from '../../core/api/matching-api.service';
 import { SessionService } from '../../core/auth/session.service';
-import { appEnvironment } from '../../core/config/app-environment';
+import { profileImageUrl } from '../../core/models/profile-image';
 import { MatchItem } from '../../core/models/matching.models';
 import { UserProfile } from '../../core/models/profile.models';
 import { BrandComponent } from '../../shared/brand/brand.component';
@@ -17,8 +19,11 @@ import { BrandComponent } from '../../shared/brand/brand.component';
 })
 export class MatchDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly matchingApi = inject(MatchingApiService);
   private readonly session = inject(SessionService);
+  private readonly viewGeneration = this.session.generation();
+  private readonly destroyRef = inject(DestroyRef);
   protected readonly match = signal<MatchItem | null>(null);
   protected readonly loading = signal(true);
   protected readonly errorMessage = signal('');
@@ -31,7 +36,7 @@ export class MatchDetailComponent implements OnInit {
       this.loading.set(false);
       return;
     }
-    this.matchingApi.getById(id).subscribe({
+    this.matchingApi.getById(id).pipe(this.withinView()).subscribe({
       next: (match) => {
         this.match.set(match);
         this.loading.set(false);
@@ -52,8 +57,7 @@ export class MatchDetailComponent implements OnInit {
       : null;
   }
   protected imageUrl(photo: string | null): string {
-    if (!photo) return '/default-avatar.svg';
-    return photo.startsWith('/') ? `${appEnvironment.apiBaseUrl}${photo}` : photo;
+    return profileImageUrl(photo);
   }
   protected compatibilityLabel(score: number): string {
     return score >= 91
@@ -70,8 +74,9 @@ export class MatchDetailComponent implements OnInit {
     const id = this.match()?.matchId;
     if (!id || !window.confirm('¿Cerrar este match?')) return;
     this.actionPending.set(true);
-    this.matchingApi.close(id).subscribe({
-      next: () => history.back(),
+    this.errorMessage.set('');
+    this.matchingApi.close(id).pipe(this.withinView()).subscribe({
+      next: () => void this.router.navigate(['/matches']),
       error: () => {
         this.errorMessage.set('No pudimos cerrar el match.');
         this.actionPending.set(false);
@@ -88,12 +93,19 @@ export class MatchDetailComponent implements OnInit {
     )
       return;
     this.actionPending.set(true);
-    this.matchingApi.block(userId, match.matchId).subscribe({
-      next: () => history.back(),
+    this.errorMessage.set('');
+    this.matchingApi.block(userId, match.matchId).pipe(this.withinView()).subscribe({
+      next: () => void this.router.navigate(['/matches']),
       error: () => {
         this.errorMessage.set('No pudimos bloquear este perfil.');
         this.actionPending.set(false);
       },
     });
+  }
+
+  private withinView<T>(): MonoTypeOperatorFunction<T> {
+    return source => defer(() => this.destroyRef.destroyed || this.viewGeneration !== this.session.generation()
+      ? EMPTY
+      : source.pipe(takeUntil(this.session.invalidated), takeUntilDestroyed(this.destroyRef)));
   }
 }

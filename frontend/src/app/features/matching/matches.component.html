@@ -11,10 +11,12 @@
   </section>
 
   @if (notice()) { <p class="notice" role="status">{{ notice() }}</p> }
-  @if (errorMessage()) { <p class="server-error" role="alert">{{ errorMessage() }}</p> }
+  @if (generationError()) { <p class="server-error" role="alert">{{ generationError() }}</p> }
+  @if (geographyRequired()) { <a routerLink="/profile">Actualizar ubicación o elegir radio en mi perfil</a> }
+  @if (errorMessage()) { <p class="server-error" role="alert">{{ errorMessage() }} <button type="button" (click)="refresh()">Reintentar lista</button></p> }
   @if (loading()) {
     <section class="loading-state" aria-live="polite"><span class="pulse"></span><p>Buscando compatibilidades...</p></section>
-  } @else if (!matches().length) {
+  } @else if (!matches().length && !errorMessage()) {
     <section class="empty-state"><span class="empty-mark">∅</span><h2>Aún no hay coincidencias.</h2><p>Prueba ampliando tus preferencias o vuelve a generar el listado cuando actualices tu perfil musical.</p><a class="primary-button" routerLink="/onboarding">Revisar preferencias</a></section>
   } @else {
     <section class="match-grid" aria-label="Tus matches">
@@ -31,5 +33,12 @@
         </article>
       }
     </section>
+  }
+  @if (page(); as current) {
+    <nav aria-label="Páginas de matches">
+      <button type="button" (click)="move(-1)" [disabled]="loading() || generating() || current.number === 0">Anteriores</button>
+      <span>Página {{ current.totalPages ? current.number + 1 : 0 }} de {{ current.totalPages }}</span>
+      <button type="button" (click)="move(1)" [disabled]="loading() || generating() || current.number + 1 >= current.totalPages">Siguientes</button>
+    </nav>
   }
 </main>

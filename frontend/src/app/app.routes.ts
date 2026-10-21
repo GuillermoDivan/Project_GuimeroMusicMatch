@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
 import { guestGuard } from './core/guards/guest.guard';
 import { adminGuard } from './core/guards/admin.guard';
+import { userGuard } from './core/guards/user.guard';
 
 export const routes: Routes = [
   {
@@ -52,7 +53,7 @@ export const routes: Routes = [
   },
   {
     path: 'onboarding',
-    canActivate: [authGuard],
+    canActivate: [authGuard, userGuard],
     loadComponent: () =>
       import('./features/onboarding/onboarding.component').then(
         (component) => component.OnboardingComponent,
@@ -61,31 +62,31 @@ export const routes: Routes = [
   },
   {
     path: 'matches',
-    canActivate: [authGuard],
+    canActivate: [authGuard, userGuard],
     loadComponent: () => import('./features/matching/matches.component').then((component) => component.MatchesComponent),
     title: 'Descubrir | MusicMatch',
   },
   {
     path: 'matches/:id',
-    canActivate: [authGuard],
+    canActivate: [authGuard, userGuard],
     loadComponent: () => import('./features/matching/match-detail.component').then((component) => component.MatchDetailComponent),
     title: 'Perfil compatible | MusicMatch',
   },
   {
     path: 'chats',
-    canActivate: [authGuard],
+    canActivate: [authGuard, userGuard],
     loadComponent: () => import('./features/chat/chats.component').then((component) => component.ChatsComponent),
     title: 'Conversaciones | MusicMatch',
   },
   {
     path: 'chats/:id',
-    canActivate: [authGuard],
+    canActivate: [authGuard, userGuard],
     loadComponent: () => import('./features/chat/chat.component').then((component) => component.ChatComponent),
     title: 'Conversación | MusicMatch',
   },
   {
     path: 'profile',
-    canActivate: [authGuard],
+    canActivate: [authGuard, userGuard],
     loadComponent: () => import('./features/profile/profile.component').then((component) => component.ProfileComponent),
     title: 'Mi perfil | MusicMatch',
   },

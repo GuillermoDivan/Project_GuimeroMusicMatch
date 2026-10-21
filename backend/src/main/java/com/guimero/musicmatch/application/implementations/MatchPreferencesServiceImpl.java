@@ -9,6 +9,8 @@ import com.guimero.musicmatch.domain.services.MatchPreferencesService;
 import com.guimero.musicmatch.infrastructure.errors.UserNotFoundException;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import com.guimero.musicmatch.infrastructure.errors.GeographyRequiredException;
 
 @Service
 @AllArgsConstructor
@@ -16,11 +18,16 @@ public class MatchPreferencesServiceImpl implements MatchPreferencesService {
 
     private final MatchPreferencesRepository matchPreferencesRepository;
     private final MatchPreferencesMapper matchPreferencesMapper;
+    private final UserRepository users;
+    private final jakarta.persistence.EntityManager entityManager;
 
     @Override
+    @Transactional
     public MatchPreferencesReadDto createMatchPreferences(Long userId,
                                                            MatchPreferencesCreateDto matchPreferencesCreateDto) {
         validateAgeRange(matchPreferencesCreateDto.minAge(), matchPreferencesCreateDto.maxAge());
+        requireDistance(matchPreferencesCreateDto.distance());
+        lockActiveUser(userId);
         MatchPreferences existing = matchPreferencesRepository.findByUserId(userId).orElse(null);
         if (existing != null) {
             return matchPreferencesMapper.convertMatchPreferencesToRead(existing);
@@ -43,10 +50,13 @@ public class MatchPreferencesServiceImpl implements MatchPreferencesService {
     }
 
     @Override
+    @Transactional
     public MatchPreferencesReadDto updateMatchPreferences(
             MatchPreferencesUpdateDto mPUpdateDto)
             throws UserNotFoundException {
         validateAgeRange(mPUpdateDto.minAge(), mPUpdateDto.maxAge());
+        requireDistance(mPUpdateDto.distance());
+        lockActiveUser(mPUpdateDto.userId());
         MatchPreferences newPreferences =
                 matchPreferencesRepository.findByUserId(mPUpdateDto.userId())
                         .orElseThrow( () -> new UserNotFoundException(mPUpdateDto.userId()));
@@ -76,8 +86,10 @@ public class MatchPreferencesServiceImpl implements MatchPreferencesService {
     }
 
     @Override
+    @Transactional
     public Boolean toggleMatchPreferences(Long userId)
             throws UserNotFoundException {
+        lockActiveUser(userId);
         MatchPreferences toggleMP =
                 matchPreferencesRepository.findByUserId(userId)
                         .orElseThrow( () -> new UserNotFoundException(userId));
@@ -90,5 +102,16 @@ public class MatchPreferencesServiceImpl implements MatchPreferencesService {
         if (minAge > maxAge) {
             throw new IllegalArgumentException("La edad mínima no puede superar la edad máxima.");
         }
+    }
+
+    private void requireDistance(com.guimero.musicmatch.domain.entities.enums.Distance distance) {
+        if (distance == null) throw new GeographyRequiredException("DISTANCE_REQUIRED");
+    }
+
+    private void lockActiveUser(Long id) {
+        var user = users.lockById(id).orElseThrow(() -> new UserNotFoundException(id));
+        entityManager.refresh(user, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
+        if (!user.isActive() || user.getRole() != com.guimero.musicmatch.domain.entities.enums.UserRole.USER)
+            throw new org.springframework.security.access.AccessDeniedException("Acceso denegado.");
     }
 }

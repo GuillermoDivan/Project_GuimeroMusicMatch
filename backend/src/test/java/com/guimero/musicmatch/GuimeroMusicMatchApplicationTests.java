@@ -1,15 +1,20 @@
 package com.guimero.musicmatch;
 
 import com.guimero.musicmatch.domain.repositories.UserRepository;
+import com.guimero.musicmatch.domain.repositories.MatchRepository;
+import com.guimero.musicmatch.domain.entities.Match;
 import com.guimero.musicmatch.application.validations.JwtService;
 import com.guimero.musicmatch.domain.entities.User;
 import com.guimero.musicmatch.domain.entities.enums.UserRole;
 import com.guimero.musicmatch.domain.services.MatchAlgorithmService;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import tools.jackson.databind.ObjectMapper;
 
 import java.net.URI;
@@ -54,10 +59,16 @@ class GuimeroMusicMatchApplicationTests {
     private UserRepository userRepository;
 
     @Autowired
+    private MatchRepository matchRepository;
+
+    @Autowired
     private ObjectMapper objectMapper;
 
     @Autowired
     private JwtService jwtService;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
 
     @MockitoBean
     private MatchAlgorithmService matchAlgorithmService;
@@ -134,6 +145,53 @@ class GuimeroMusicMatchApplicationTests {
         assertFalse(user.has("password"));
     }
 
+    @ParameterizedTest(name = "HTTP login and refresh retain persisted {0} role")
+    @CsvSource({"ADMIN", "USER"})
+    void loginRefreshAndAuthorizationUseThePersistedRoleOverHttp(UserRole role) throws Exception {
+        User account = matchingUser(role, UUID.randomUUID().toString());
+        account.setActive(true);
+        account.setPassword(passwordEncoder.encode("qa-role-test-password"));
+        account = userRepository.saveAndFlush(account);
+
+        var login = post("/users/login", objectMapper.writeValueAsString(java.util.Map.of(
+                "email", account.getEmail(), "password", "qa-role-test-password")));
+        assertEquals(200, login.statusCode());
+        var session = objectMapper.readTree(login.body());
+        assertEquals(role.name(), session.get("role").asString());
+        assertEquals(account.getUserId().longValue(), session.get("userId").asLong());
+        String refreshToken = session.get("refresh").asString();
+        var loginClaims = jwtService.extractRefreshClaims(refreshToken);
+        assertEquals(role.name(), loginClaims.get("role", String.class));
+        assertEquals(account.getUserId(), loginClaims.get("userId", Long.class));
+
+        var refresh = post("/users/refresh", objectMapper.writeValueAsString(java.util.Map.of("refresh", refreshToken)));
+        assertEquals(200, refresh.statusCode());
+        var renewed = objectMapper.readTree(refresh.body());
+        assertEquals(role.name(), renewed.get("role").asString());
+        assertEquals(account.getUserId().longValue(), renewed.get("userId").asLong());
+        assertEquals(role.name(), jwtService.extractRefreshClaims(renewed.get("refresh").asString()).get("role", String.class));
+        assertFalse(refreshToken.equals(renewed.get("refresh").asString()));
+
+        // Inspect access-token payload without emitting credentials; the real filter validates its signature below.
+        var accessClaims = objectMapper.readTree(java.util.Base64.getUrlDecoder().decode(
+                renewed.get("access").asString().split("\\.")[1]));
+        assertEquals(role.name(), accessClaims.get("role").asString());
+        assertEquals(account.getUserId().longValue(), accessClaims.get("userId").asLong());
+
+        // Deliberately stale/discordant signed claim: authority must still come from the persisted account.
+        account.setRole(role == UserRole.ADMIN ? UserRole.USER : UserRole.ADMIN);
+        String discordantToken = jwtService.getToken(account);
+        for (String token : List.of(renewed.get("access").asString(), discordantToken)) {
+            var adminResponse = httpClient.send(HttpRequest.newBuilder(uri("/admin/reported-messages"))
+                    .header("Authorization", "Bearer " + token).GET().build(), HttpResponse.BodyHandlers.ofString());
+            assertEquals(role == UserRole.ADMIN ? 200 : 403, adminResponse.statusCode());
+            var participantResponse = httpClient.send(HttpRequest.newBuilder(uri("/matches/users/" + account.getUserId()))
+                    .header("Authorization", "Bearer " + token).GET().build(), HttpResponse.BodyHandlers.ofString());
+            assertEquals(role == UserRole.ADMIN ? 403 : 200, participantResponse.statusCode());
+        }
+        assertEquals(role, userRepository.findById(account.getUserId()).orElseThrow().getRole());
+    }
+
     @Test
     void matchingRejectsOwnerWithoutSpotifyThroughTheSpringSecurityProxy() throws Exception {
         User owner = matchingUser(UserRole.USER, null);
@@ -171,6 +229,73 @@ class GuimeroMusicMatchApplicationTests {
         assertEquals(200, response.statusCode(), response.body());
         assertEquals("[]", response.body());
         verify(matchAlgorithmService).generateAlgorithm(owner.getUserId());
+    }
+
+    @ParameterizedTest(name = "{0} as {1}")
+    @CsvSource({
+            "GET_ONE,ADMIN", "GET_LIST,ADMIN", "DELETE,ADMIN",
+            "GET_ONE,UNLINKED", "GET_LIST,UNLINKED", "DELETE,UNLINKED",
+            "GET_ONE,BLANK", "GET_LIST,BLANK", "DELETE,BLANK",
+            "GET_ONE,OTHER", "GET_LIST,OTHER", "DELETE,OTHER",
+            "GET_ONE,ANONYMOUS", "GET_LIST,ANONYMOUS", "DELETE,ANONYMOUS",
+            "GET_ONE,VALID", "GET_LIST,VALID", "DELETE,VALID"
+    })
+    void matchOperationsEnforceRoleSpotifyAndOwnershipOverHttp(String operation, String scenario) throws Exception {
+        User owner = matchingUser("ADMIN".equals(scenario) ? UserRole.ADMIN : UserRole.USER,
+                "UNLINKED".equals(scenario) ? null : "BLANK".equals(scenario) ? " ".repeat(20 + operation.length()) : UUID.randomUUID().toString());
+        User peer = matchingUser(UserRole.USER, UUID.randomUUID().toString());
+        Match match = new Match();
+        match.setUser1(owner);
+        match.setUser2(peer);
+        match.setActive(true);
+        match = matchRepository.save(match);
+        User caller = "OTHER".equals(scenario) ? matchingUser(UserRole.USER, UUID.randomUUID().toString()) : owner;
+        String path = "GET_LIST".equals(operation) ? "/matches/users/" + owner.getUserId() : "/matches/" + match.getMatchId();
+        var request = HttpRequest.newBuilder(uri(path));
+        if (!"ANONYMOUS".equals(scenario)) {
+            request.header("Authorization", "Bearer " + jwtService.getToken(caller));
+        }
+        var response = httpClient.send(("DELETE".equals(operation) ? request.DELETE() : request.GET()).build(),
+                HttpResponse.BodyHandlers.ofString());
+        int expectedStatus = "VALID".equals(scenario) ? ("DELETE".equals(operation) ? 204 : 200)
+                : "ANONYMOUS".equals(scenario) ? 401 : 403;
+        assertEquals(expectedStatus, response.statusCode(), operation + "/" + scenario);
+        assertEquals(!("VALID".equals(scenario) && "DELETE".equals(operation)),
+                matchRepository.findById(match.getMatchId()).orElseThrow().getActive());
+        if ("VALID".equals(scenario) && !"DELETE".equals(operation)) {
+            var body = objectMapper.readTree(response.body());
+            var returnedMatch = "GET_LIST".equals(operation) ? body.get("content").get(0) : body;
+            assertEquals(match.getMatchId().longValue(), returnedMatch.get("matchId").asLong());
+        }
+    }
+
+    @ParameterizedTest(name = "{0} {2} as {1}")
+    @CsvSource({
+            "GET,USER,/admin/reported-messages",
+            "GET,USER,/admin/chats/1/messages",
+            "PUT,USER,/admin/reported-messages/1/status?status=IN_REVIEW",
+            "POST,USER,/admin/invitations",
+            "GET,ANONYMOUS,/admin/reported-messages",
+            "GET,ANONYMOUS,/admin/chats/1/messages",
+            "PUT,ANONYMOUS,/admin/reported-messages/1/status?status=IN_REVIEW",
+            "POST,ANONYMOUS,/admin/invitations",
+            "GET,ADMIN,/users/id/SELF",
+            "GET,ADMIN,/preferences/id/SELF",
+            "GET,ADMIN,/chats/users/SELF",
+            "POST,ADMIN,/users/spotify/link"
+    })
+    void administrationAndParticipantHttpBoundariesRemainSeparate(String method, String scenario, String path) throws Exception {
+        User caller = matchingUser("ADMIN".equals(scenario) ? UserRole.ADMIN : UserRole.USER, UUID.randomUUID().toString());
+        var request = HttpRequest.newBuilder(uri(path.replace("SELF", caller.getUserId().toString())))
+                .header("Content-Type", "application/json");
+        if (!"ANONYMOUS".equals(scenario)) {
+            request.header("Authorization", "Bearer " + jwtService.getToken(caller));
+        }
+        var body = path.equals("/admin/invitations")
+                ? HttpRequest.BodyPublishers.ofString("{\"email\":\"boundary-test@example.test\"}")
+                : HttpRequest.BodyPublishers.noBody();
+        var response = httpClient.send(request.method(method, body).build(), HttpResponse.BodyHandlers.ofString());
+        assertEquals("ANONYMOUS".equals(scenario) ? 401 : 403, response.statusCode(), method + " " + path);
     }
 
     private User matchingUser(UserRole role, String spotifyId) {

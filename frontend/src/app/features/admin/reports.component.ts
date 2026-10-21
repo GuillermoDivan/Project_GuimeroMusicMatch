@@ -1,9 +1,12 @@
-import { Component, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { AdminApiService } from '../../core/api/admin-api.service';
+import { Subscription } from 'rxjs';
+import { AdminApiService, ReportPage } from '../../core/api/admin-api.service';
 import { MessagePage, ModerationStatus, ReportedMessage } from '../../core/models/matching.models';
 import { BrandComponent } from '../../shared/brand/brand.component';
+import { SessionLifecycleService } from '../../core/auth/session-lifecycle.service';
 
 @Component({
   selector: 'app-admin-reports',
@@ -13,11 +16,23 @@ import { BrandComponent } from '../../shared/brand/brand.component';
   styleUrl: './reports.component.scss',
 })
 export class AdminReportsComponent implements OnInit {
+  protected readonly lifecycle = inject(SessionLifecycleService);
   private readonly adminApi = inject(AdminApiService);
-  protected readonly reports = signal<ReportedMessage[]>([]);
+  private readonly destroyRef = inject(DestroyRef);
+  private reportsRequest?: Subscription;
+  private historyRequest?: Subscription;
+  private reportsVersion = 0;
+  protected readonly reportsPage = signal<ReportPage | null>(null);
+  protected readonly reportsIndex = signal(0);
   protected readonly auditMessages = signal<MessagePage | null>(null);
+  protected readonly historyIndex = signal(0);
+  protected readonly selectedChatId = signal<number | null>(null);
+  protected readonly historyLoading = signal(false);
+  protected readonly historyError = signal('');
   protected readonly loading = signal(true);
   protected readonly errorMessage = signal('');
+  protected readonly updating = signal<Record<number, boolean>>({});
+  protected readonly updateErrors = signal<Record<number, string>>({});
   protected readonly statuses: ModerationStatus[] = [
     'PENDING',
     'IN_REVIEW',
@@ -31,11 +46,18 @@ export class AdminReportsComponent implements OnInit {
     this.load();
   }
 
-  protected load(): void {
+  protected load(page = this.reportsIndex()): void {
+    this.reportsRequest?.unsubscribe();
+    this.reportsVersion++;
+    this.reportsIndex.set(page);
+    this.reportsPage.set(null);
+    this.errorMessage.set('');
+    this.updating.set({});
+    this.updateErrors.set({});
     this.loading.set(true);
-    this.adminApi.listReports().subscribe({
+    this.reportsRequest = this.adminApi.listReports(page, 20).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (page) => {
-        this.reports.set(page.content ?? []);
+        this.reportsPage.set(page);
         this.loading.set(false);
       },
       error: () => {
@@ -45,36 +67,85 @@ export class AdminReportsComponent implements OnInit {
     });
   }
 
+  protected moveReports(delta: number): void {
+    const page = this.reportsPage();
+    const target = this.reportsIndex() + delta;
+    if (this.loading() || !page || target < 0 || target >= page.totalPages) return;
+    this.load(target);
+  }
+
   protected update(report: ReportedMessage, event: Event): void {
-    const status = (event.target as HTMLSelectElement).value as ModerationStatus;
+    const select = event.target as HTMLSelectElement;
+    const status = select.value as ModerationStatus;
+    // El control siempre representa el último estado confirmado, no la intención local.
+    select.value = report.status;
+    const id = report.reportedMessageId;
+    if (this.updating()[id] || status === report.status) return;
+    const version = this.reportsVersion;
+    this.updating.update((items) => ({ ...items, [id]: true }));
+    this.updateErrors.update((items) => ({ ...items, [id]: '' }));
     this.adminApi
-      .updateStatus(report.reportedMessageId, status)
+      .updateStatus(id, status)
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (updated) =>
-          this.reports.update((items) =>
-            items.map((item) =>
-              item.reportedMessageId === updated.reportedMessageId ? updated : item,
-            ),
-          ),
-        error: () => this.errorMessage.set('No pudimos actualizar el reporte.'),
+        next: (updated) => {
+          if (version !== this.reportsVersion) return;
+          this.reportsPage.update((page) => page && ({
+            ...page,
+            content: page.content.map((item) => item.reportedMessageId === id ? updated : item),
+          }));
+          this.updating.update((items) => ({ ...items, [id]: false }));
+        },
+        error: () => {
+          if (version !== this.reportsVersion) return;
+          this.updating.update((items) => ({ ...items, [id]: false }));
+          this.updateErrors.update((items) => ({ ...items, [id]: 'No pudimos actualizar el reporte. Vuelve a seleccionar el estado para reintentar.' }));
+        },
       });
   }
 
   protected history(report: ReportedMessage): void {
-    this.adminApi
-      .auditHistory(report.chat.chatId)
+    this.selectedChatId.set(report.chat.chatId);
+    this.loadHistory(0);
+  }
+
+  protected moveHistory(delta: number): void {
+    const page = this.auditMessages();
+    const target = this.historyIndex() + delta;
+    if (this.historyLoading() || !page || target < 0 || target >= page.totalPages) return;
+    this.loadHistory(target);
+  }
+
+  protected loadHistory(page = this.historyIndex()): void {
+    const chatId = this.selectedChatId();
+    if (chatId === null) return;
+    this.historyRequest?.unsubscribe();
+    this.historyIndex.set(page);
+    this.auditMessages.set(null);
+    this.historyError.set('');
+    this.historyLoading.set(true);
+    this.historyRequest = this.adminApi
+      .auditHistory(chatId, page, 30)
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (messages) => this.auditMessages.set(messages),
-        error: () => this.errorMessage.set('No pudimos cargar el historial de auditoría.'),
+        next: (messages) => {
+          this.auditMessages.set(messages);
+          this.historyLoading.set(false);
+        },
+        error: () => {
+          this.historyError.set('No pudimos cargar el historial de auditoría.');
+          this.historyLoading.set(false);
+        },
       });
   }
 
   protected invite(): void {
     const email = this.inviteEmail.trim();
     if (!email) return;
+    this.inviteNotice.set('');
     this.adminApi.inviteAdmin(email).subscribe({
       next: () => {
-        this.inviteNotice.set('Invitación enviada.');
+        this.inviteNotice.set('Solicitud de invitación aceptada.');
         this.inviteEmail = '';
       },
       error: () => this.inviteNotice.set('No pudimos enviar la invitación.'),

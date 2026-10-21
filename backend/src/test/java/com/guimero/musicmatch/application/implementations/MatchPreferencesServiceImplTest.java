@@ -26,7 +26,14 @@ import static org.mockito.Mockito.when;
 class MatchPreferencesServiceImplTest {
     @Mock MatchPreferencesRepository repository;
     @Mock MatchPreferencesMapper mapper;
+    @Mock com.guimero.musicmatch.domain.repositories.UserRepository users;
+    @Mock jakarta.persistence.EntityManager entityManager;
     @InjectMocks MatchPreferencesServiceImpl service;
+
+    @org.junit.jupiter.api.BeforeEach void lockFixture() {
+        org.mockito.Mockito.lenient().when(users.lockById(org.mockito.ArgumentMatchers.anyLong()))
+            .thenReturn(java.util.Optional.of(new com.guimero.musicmatch.domain.entities.User()));
+    }
 
     @Test
     void rejectsAnInvertedAgeRange() {
@@ -120,7 +127,7 @@ class MatchPreferencesServiceImplTest {
         when(mapper.convertMatchPreferencesToRead(preferences)).thenReturn(null);
 
         service.updateMatchPreferences(new MatchPreferencesUpdateDto(
-                1L, false, true, true, 25, 55, null, null, false, true, true));
+                1L, false, true, true, 25, 55, Distance.CERCA, null, false, true, true));
 
         verify(repository, never()).save(any());
     }
@@ -129,5 +136,11 @@ class MatchPreferencesServiceImplTest {
         return new MatchPreferencesCreateDto(
                 true, false, false, 18, 40, Distance.CERCA,
                 CompatibilityPercentage.NO_DESAFINAN, true, false, false);
+    }
+    @Test void savingMissingDistanceRejectsWithoutSilentDefault() {
+        var failure=assertThrows(com.guimero.musicmatch.infrastructure.errors.GeographyRequiredException.class,()->service.createMatchPreferences(1L,
+            new MatchPreferencesCreateDto(true,false,false,18,45,null,CompatibilityPercentage.NO_DESAFINAN,true,false,false)));
+        assertEquals("DISTANCE_REQUIRED",failure.code());
+        verify(repository,never()).save(any());
     }
 }

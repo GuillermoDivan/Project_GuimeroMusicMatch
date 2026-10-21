@@ -14,6 +14,7 @@ public class UserRepositoryImpl implements UserRepositoryCustom {
     private EntityManager entityManager;
 
     @Override
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
     @SuppressWarnings("unchecked")
     public List<AlgorithmResult> generateAlgorithm(Long loggedUserId) {
         StoredProcedureQuery procedure = entityManager.createStoredProcedureQuery("generateAlgorithm");

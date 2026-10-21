@@ -22,13 +22,17 @@ public class UserAccountServiceImpl implements UserAccountService {
     private final MatchPreferencesRepository matchPreferencesRepository;
     private final MatchRepository matchRepository;
     private final ChatRepository chatRepository;
+    private final com.guimero.musicmatch.application.services.LocationService locations;
+    private final jakarta.persistence.EntityManager entityManager;
 
     @Override
     @Transactional
     public boolean toggleUser(Long id) {
-        User user = userRepository.findById(id)
+        User user = userRepository.lockById(id)
                 .orElseThrow(() -> new UserNotFoundException(id));
+        entityManager.refresh(user, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
         boolean activating = !user.isActive();
+        if (!activating) locations.invalidateLocked(id);
         user.setActive(activating);
         userRepository.save(user);
 

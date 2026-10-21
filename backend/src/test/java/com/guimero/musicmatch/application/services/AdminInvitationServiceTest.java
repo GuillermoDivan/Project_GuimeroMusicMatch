@@ -17,9 +17,12 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mail.SimpleMailMessage;
+import org.springframework.mail.MailSendException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -34,6 +37,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
 
 @ExtendWith(MockitoExtension.class)
 class AdminInvitationServiceTest {
@@ -60,7 +65,7 @@ class AdminInvitationServiceTest {
         service.invite(new AdminInvitationRequest(" NEW-ADMIN@Example.COM "), "admin@example.com", "ip-1");
 
         ArgumentCaptor<AdminInvitation> invitationCaptor = ArgumentCaptor.forClass(AdminInvitation.class);
-        verify(invitationRepository).save(invitationCaptor.capture());
+        verify(invitationRepository).saveAndFlush(invitationCaptor.capture());
         AdminInvitation invitation = invitationCaptor.getValue();
         assertEquals("new-admin@example.com", invitation.getInvitedEmail());
         assertEquals(admin, invitation.getInvitedBy());
@@ -68,6 +73,35 @@ class AdminInvitationServiceTest {
         assertNotNull(invitation.getExpiresAt());
         verify(invitationRepository).deleteAllByInvitedEmailIgnoreCaseAndUsedAtIsNull("new-admin@example.com");
         verify(mailSender).send(any(SimpleMailMessage.class));
+        var order = inOrder(invitationRepository, mailSender);
+        order.verify(invitationRepository).deleteAllByInvitedEmailIgnoreCaseAndUsedAtIsNull("new-admin@example.com");
+        order.verify(invitationRepository).saveAndFlush(any(AdminInvitation.class));
+        order.verify(mailSender).send(any(SimpleMailMessage.class));
+    }
+
+    @Test
+    void inviteDoesNotSendTokenWhenPersistenceFlushFails() {
+        User admin = User.builder().email("admin@example.com").role(UserRole.ADMIN).build();
+        when(userRepository.findByEmailIgnoreCase(admin.getEmail())).thenReturn(Optional.of(admin));
+        when(invitationRepository.saveAndFlush(any(AdminInvitation.class)))
+                .thenThrow(new DataIntegrityViolationException("persistence unavailable"));
+
+        assertThrows(DataIntegrityViolationException.class, () -> service.invite(
+                new AdminInvitationRequest("new-admin@example.com"), admin.getEmail(), "ip-flush"));
+        verify(mailSender, never()).send(any(SimpleMailMessage.class));
+    }
+
+    @Test
+    void inviteReportsTransportFailureWithoutExposingTransportDetails() {
+        User admin = User.builder().email("admin@example.com").role(UserRole.ADMIN).build();
+        when(userRepository.findByEmailIgnoreCase(admin.getEmail())).thenReturn(Optional.of(admin));
+        doThrow(new MailSendException("private transport detail")).when(mailSender).send(any(SimpleMailMessage.class));
+
+        var error = assertThrows(ResponseStatusException.class, () -> service.invite(
+                new AdminInvitationRequest("new-admin@example.com"), admin.getEmail(), "ip-mail"));
+        assertEquals(503, error.getStatusCode().value());
+        assertEquals("No se pudo preparar el correo de invitación. Inténtalo nuevamente.", error.getReason());
+        assertEquals(null, error.getCause());
     }
 
     @Test
@@ -78,7 +112,7 @@ class AdminInvitationServiceTest {
         assertThrows(UserNotFoundException.class, () -> service.invite(
                 new AdminInvitationRequest("new-admin@example.com"), "user@example.com", "ip-2"));
 
-        verify(invitationRepository, never()).save(any());
+        verify(invitationRepository, never()).saveAndFlush(any());
         verify(mailSender, never()).send(any(SimpleMailMessage.class));
     }
 

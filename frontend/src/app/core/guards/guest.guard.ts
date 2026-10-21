@@ -4,5 +4,7 @@ import { SessionService } from '../auth/session.service';
 
 export const guestGuard: CanActivateFn = () => {
   const session = inject(SessionService);
-  return session.isAuthenticated() ? inject(Router).createUrlTree(['/onboarding']) : true;
+  return session.isAuthenticated()
+    ? inject(Router).createUrlTree([session.session()?.role === 'ADMIN' ? '/admin/reports' : '/onboarding'])
+    : true;
 };

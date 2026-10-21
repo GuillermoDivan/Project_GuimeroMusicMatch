@@ -1,11 +1,13 @@
-import { Component, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
-import { finalize } from 'rxjs';
+import { EMPTY, MonoTypeOperatorFunction, defer, finalize, takeUntil } from 'rxjs';
 import { AuthApiService } from '../../core/auth/auth-api.service';
 import { apiMessage, authErrorMessage } from '../../core/auth/auth-error';
 import { SessionService } from '../../core/auth/session.service';
+import { SessionLifecycleService } from '../../core/auth/session-lifecycle.service';
 import { PreferencesApiService } from '../../core/api/preferences-api.service';
 import { UserApiService } from '../../core/api/user-api.service';
 import {
@@ -20,12 +22,14 @@ import {
 } from '../../core/models/profile.models';
 import { appEnvironment } from '../../core/config/app-environment';
 import { BrandComponent } from '../../shared/brand/brand.component';
+import { profileImageUrl } from '../../core/models/profile-image';
+import { LocationControlComponent } from '../../shared/location/location-control.component';
 
 const DEFAULT_AVATAR = '/default-avatar.svg';
 
 @Component({
   selector: 'app-onboarding',
-  imports: [BrandComponent, ReactiveFormsModule],
+  imports: [BrandComponent, ReactiveFormsModule, LocationControlComponent],
   templateUrl: './onboarding.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './onboarding.component.scss',
@@ -36,6 +40,9 @@ export class OnboardingComponent implements OnInit {
   private readonly userApi = inject(UserApiService);
   private readonly preferencesApi = inject(PreferencesApiService);
   private readonly session = inject(SessionService);
+  private readonly viewGeneration = this.session.generation();
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly lifecycle = inject(SessionLifecycleService);
   private readonly router = inject(Router);
 
   protected readonly loading = signal(true);
@@ -46,6 +53,7 @@ export class OnboardingComponent implements OnInit {
   protected readonly errorMessage = signal('');
   protected readonly profile = signal<UserProfile | null>(null);
   protected readonly preferences = signal<MatchPreferences | null>(null);
+  protected readonly preferencesKnown = signal(false);
   protected readonly avatarChoice = signal<'default' | 'spotify' | 'url' | 'file'>('default');
 
   protected readonly profileForm = this.formBuilder.nonNullable.group({
@@ -65,7 +73,7 @@ export class OnboardingComponent implements OnInit {
     other: [false],
     minAge: [18, [Validators.required, Validators.min(18), Validators.max(100)]],
     maxAge: [45, [Validators.required, Validators.min(18), Validators.max(100)]],
-    distance: ['CERCA' as Distance],
+    distance: ['' as Distance | '', Validators.required],
     compatibilityPercentage: ['NO_DESAFINAN' as CompatibilityPercentage],
     longTermRelationship: [true],
     justFriends: [false],
@@ -88,7 +96,7 @@ export class OnboardingComponent implements OnInit {
     this.errorMessage.set('');
     this.authApi
       .linkSpotify()
-      .pipe(finalize(() => this.linking.set(false)))
+      .pipe(this.withinView(), finalize(() => this.linking.set(false)))
       .subscribe({
         next: ({ authorizationPath }) => {
           if (!authorizationPath.startsWith('/') || authorizationPath.startsWith('//')) {
@@ -118,7 +126,7 @@ export class OnboardingComponent implements OnInit {
     this.errorMessage.set('');
     this.userApi
       .uploadPhoto(userId, file)
-      .pipe(finalize(() => this.uploading.set(false)))
+      .pipe(this.withinView(), finalize(() => this.uploading.set(false)))
       .subscribe({
         next: (user) => {
           this.profile.set(user);
@@ -152,7 +160,7 @@ export class OnboardingComponent implements OnInit {
     this.errorMessage.set('');
     this.userApi
       .update(userId, request)
-      .pipe(finalize(() => this.saving.set(false)))
+      .pipe(this.withinView(), finalize(() => this.saving.set(false)))
       .subscribe({
         next: (user) => {
           this.profile.set(user);
@@ -164,6 +172,10 @@ export class OnboardingComponent implements OnInit {
   }
 
   protected savePreferences(): void {
+    if (!this.preferencesKnown()) {
+      this.errorMessage.set('No se pudieron cargar tus preferencias. Vuelve a abrir el onboarding para reintentar.');
+      return;
+    }
     if (!this.validPreferenceSelection()) {
       this.errorMessage.set('Selecciona al menos un género y una intención de conexión.');
       return;
@@ -184,7 +196,7 @@ export class OnboardingComponent implements OnInit {
     const operation = this.preferences()
       ? this.preferencesApi.update(userId, request)
       : this.preferencesApi.create(userId, request);
-    operation.pipe(finalize(() => this.saving.set(false))).subscribe({
+    operation.pipe(this.withinView(), finalize(() => this.saving.set(false))).subscribe({
       next: (preferences) => {
         this.preferences.set(preferences);
         void this.router.navigate(['/matches']);
@@ -195,17 +207,15 @@ export class OnboardingComponent implements OnInit {
   }
 
   protected logout(): void {
-    this.session.clear();
-    void this.router.navigate(['/']);
+    this.lifecycle.logout();
   }
 
   protected imageUrl(photo: string | null): string {
-    if (!photo) return DEFAULT_AVATAR;
-    return photo.startsWith('/') ? `${appEnvironment.apiBaseUrl}${photo}` : photo;
+    return profileImageUrl(photo);
   }
 
   private load(userId: number): void {
-    this.userApi.getById(userId).subscribe({
+    this.userApi.getById(userId).pipe(this.withinView()).subscribe({
       next: (user) => {
         this.profile.set(user);
         this.patchProfile(user);
@@ -213,16 +223,17 @@ export class OnboardingComponent implements OnInit {
           this.loading.set(false);
           return;
         }
-        this.preferencesApi.getByUserId(userId).subscribe({
+        this.preferencesApi.getByUserId(userId).pipe(this.withinView()).subscribe({
           next: (preferences) => {
             this.preferences.set(preferences);
+            this.preferencesKnown.set(true);
             this.preferencesForm.patchValue({
               female: preferences.female,
               male: preferences.male,
               other: preferences.other,
               minAge: preferences.minAge,
               maxAge: preferences.maxAge,
-              distance: preferences.distance ?? 'CERCA',
+              distance: preferences.distance ?? '',
               compatibilityPercentage: preferences.compatibilityPercentage ?? 'NO_DESAFINAN',
               longTermRelationship: preferences.longTermRelationship,
               justFriends: preferences.justFriends,
@@ -232,6 +243,7 @@ export class OnboardingComponent implements OnInit {
           },
           error: (error: unknown) => {
             if (error instanceof HttpErrorResponse && error.status === 404) {
+              this.preferencesKnown.set(true);
               this.loading.set(false);
               return;
             }
@@ -281,5 +293,11 @@ export class OnboardingComponent implements OnInit {
     const date = new Date();
     date.setDate(date.getDate() - 1);
     return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  }
+
+  private withinView<T>(): MonoTypeOperatorFunction<T> {
+    return source => defer(() => this.destroyRef.destroyed || this.viewGeneration !== this.session.generation()
+      ? EMPTY
+      : source.pipe(takeUntil(this.session.invalidated), takeUntilDestroyed(this.destroyRef)));
   }
 }

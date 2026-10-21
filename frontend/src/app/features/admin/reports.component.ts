@@ -6,6 +6,7 @@ import { Subscription } from 'rxjs';
 import { AdminApiService, ReportPage } from '../../core/api/admin-api.service';
 import { MessagePage, ModerationStatus, ReportedMessage } from '../../core/models/matching.models';
 import { BrandComponent } from '../../shared/brand/brand.component';
+import { SessionLifecycleService } from '../../core/auth/session-lifecycle.service';
 
 @Component({
   selector: 'app-admin-reports',
@@ -15,6 +16,7 @@ import { BrandComponent } from '../../shared/brand/brand.component';
   styleUrl: './reports.component.scss',
 })
 export class AdminReportsComponent implements OnInit {
+  protected readonly lifecycle = inject(SessionLifecycleService);
   private readonly adminApi = inject(AdminApiService);
   private readonly destroyRef = inject(DestroyRef);
   private reportsRequest?: Subscription;
@@ -140,9 +142,10 @@ export class AdminReportsComponent implements OnInit {
   protected invite(): void {
     const email = this.inviteEmail.trim();
     if (!email) return;
+    this.inviteNotice.set('');
     this.adminApi.inviteAdmin(email).subscribe({
       next: () => {
-        this.inviteNotice.set('Invitación enviada.');
+        this.inviteNotice.set('Solicitud de invitación aceptada.');
         this.inviteEmail = '';
       },
       error: () => this.inviteNotice.set('No pudimos enviar la invitación.'),

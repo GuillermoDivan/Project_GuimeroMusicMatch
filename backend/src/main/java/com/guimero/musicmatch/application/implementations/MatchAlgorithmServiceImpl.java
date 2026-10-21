@@ -18,9 +18,22 @@ public class MatchAlgorithmServiceImpl implements MatchAlgorithmService {
 
     public final UserRepository userRepository;
     public final MatchService matchService;
+    private final com.guimero.musicmatch.application.services.LocationService locations;
+    private final com.guimero.musicmatch.application.services.LocationCleanup cleanup;
+    private final com.guimero.musicmatch.application.services.GeographicPairService pairs;
+    private final com.guimero.musicmatch.domain.repositories.MatchPreferencesRepository preferences;
 
     @Override
+    @org.springframework.transaction.annotation.Transactional(propagation = org.springframework.transaction.annotation.Propagation.NEVER)
     public List<MatchReadDto> generateAlgorithm(Long userId) {
+        cleanup.requireReady();
+        var preference = preferences.findByUserId(userId).orElse(null);
+        if (preference == null || preference.getDistance() == null) {
+            throw new com.guimero.musicmatch.infrastructure.errors.GeographyRequiredException("DISTANCE_REQUIRED");
+        }
+        if (!locations.get(userId).status().available()) {
+            throw new com.guimero.musicmatch.infrastructure.errors.GeographyRequiredException("LOCATION_REQUIRED");
+        }
         List<MatchReadDto> result = new ArrayList<>();
         List<AlgorithmResult> algorithmResults = userRepository.generateAlgorithm(userId);
         for (AlgorithmResult algorithmResult : algorithmResults) {
@@ -31,8 +44,7 @@ public class MatchAlgorithmServiceImpl implements MatchAlgorithmService {
                 if (matchService.existsBetween(matchCreateDto.user1(), matchCreateDto.user2())) {
                     continue;
                 }
-                var matchRead = matchService.createMatch(matchCreateDto);
-                result.add(matchRead);
+                pairs.createIfEligible(matchCreateDto).ifPresent(result::add);
         }
 
 

@@ -1,22 +1,21 @@
 import { HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { Router } from '@angular/router';
 import { catchError, switchMap, throwError } from 'rxjs';
-import { AuthApiService } from '../auth/auth-api.service';
+import { SessionLifecycleService } from '../auth/session-lifecycle.service';
 import { SessionService } from '../auth/session.service';
 import { appEnvironment } from '../config/app-environment';
 
 export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const session = inject(SessionService);
-  const authApi = inject(AuthApiService);
-  const router = inject(Router);
+  const lifecycle = inject(SessionLifecycleService);
   if (!request.url.startsWith(`${appEnvironment.apiBaseUrl}/`)) return next(request);
 
-  const publicAuthPath = ['/users/login', '/users/register', '/users/refresh', '/users/logout']
+  const publicAuthPath = ['/users/login', '/users/register', '/users/refresh', '/users/logout', '/users/password/forgot', '/users/password/reset', '/admin/invitations/accept']
     .some((path) => request.url.endsWith(path));
   if (publicAuthPath) return next(request);
 
   const token = session.token();
+  const generation = session.generation();
   const authenticatedRequest = token
     ? request.clone({ setHeaders: { Authorization: `Bearer ${token}` } })
     : request;
@@ -27,24 +26,13 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
         return throwError(() => error);
       }
 
-      const refreshToken = session.refreshToken();
-      if (!refreshToken) {
-        const hadSession = session.isAuthenticated();
-        session.clear();
-        if (hadSession) void router.navigate(['/auth/login']);
-        return throwError(() => error);
-      }
-
-      return authApi.refresh(refreshToken).pipe(
-        switchMap((refreshed) => {
-          session.setSession(refreshed);
-          return next(request.clone({ setHeaders: { Authorization: `Bearer ${refreshed.token}` } }));
-        }),
-        catchError((refreshError: unknown) => {
-          session.clear();
-          void router.navigate(['/auth/login']);
-          return throwError(() => refreshError);
-        }),
+      if (!token) return throwError(() => error);
+      // El cuerpo de una captura nunca se reproduce automáticamente, ni tras refresh401.
+      if (request.method === 'PUT' && /\/users\/\d+\/location$/.test(request.url)) return throwError(() => error);
+      return lifecycle.recover(generation, token).pipe(
+        switchMap((access) => generation !== session.generation()
+          ? throwError(() => new Error('Sesión abandonada.'))
+          : next(request.clone({ setHeaders: { Authorization: `Bearer ${access}` } }))),
       );
     }),
   );

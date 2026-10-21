@@ -57,9 +57,16 @@ class UserServicesTest {
     @Mock ChatRepository chatRepository;
     @Mock MatchPreferencesRepository matchPreferencesRepository;
     @Mock PasswordEncoder passwordEncoder;
+    @Mock com.guimero.musicmatch.application.services.LocationService locations;
+    @Mock jakarta.persistence.EntityManager entityManager;
     @InjectMocks UserProfileServiceImpl profileService;
     @InjectMocks UserAccountServiceImpl accountService;
     @InjectMocks UserRelationshipServiceImpl relationshipService;
+
+    @org.junit.jupiter.api.BeforeEach void accountLockFixture() {
+        org.mockito.Mockito.lenient().when(userRepository.lockById(org.mockito.ArgumentMatchers.anyLong()))
+            .thenAnswer(invocation -> userRepository.findById(invocation.getArgument(0)));
+    }
 
     @Test
     void updateActiveUserChangesProvidedProfileFieldsAndEncodesPassword() {

@@ -1,11 +1,15 @@
 import { Injectable, computed, signal } from '@angular/core';
 import { AuthSession } from '../models/auth.models';
+import { Subject } from 'rxjs';
 
 const SESSION_KEY = 'musicmatch.session';
 
 @Injectable({ providedIn: 'root' })
 export class SessionService {
   private readonly sessionState = signal<AuthSession | null>(this.readSession());
+  private readonly generationState = signal(0);
+  readonly generation = this.generationState.asReadonly();
+  readonly invalidated = new Subject<void>();
 
   readonly session = this.sessionState.asReadonly();
   readonly token = computed(() => this.sessionState()?.token ?? null);
@@ -14,6 +18,18 @@ export class SessionService {
   readonly isAuthenticated = computed(() => this.sessionState() !== null);
 
   setSession(session: AuthSession): void {
+    this.store(session);
+    this.generationState.update(value => value + 1);
+    this.invalidated.next();
+  }
+
+  rotate(session: AuthSession, generation: number): boolean {
+    if (generation !== this.generation() || session.userId !== this.userId() || session.role !== this.session()?.role) return false;
+    this.store(session);
+    return true;
+  }
+
+  private store(session: AuthSession): void {
     if (!session.token || !session.refreshToken || !Number.isInteger(session.userId) || session.userId <= 0 || !['USER', 'ADMIN'].includes(session.role)) {
       throw new Error('La sesión requiere tokens, userId y un rol válido.');
     }
@@ -24,6 +40,8 @@ export class SessionService {
   clear(): void {
     localStorage.removeItem(SESSION_KEY);
     this.sessionState.set(null);
+    this.generationState.update(value => value + 1);
+    this.invalidated.next();
   }
 
   private readSession(): AuthSession | null {

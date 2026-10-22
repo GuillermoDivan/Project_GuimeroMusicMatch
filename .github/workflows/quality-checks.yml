@@ -85,12 +85,46 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Node 24.22.0 (npm incluido, comprobado debajo)
+      - name: Node 24.22.0
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '24.22.0'
           architecture: x64
           package-manager-cache: false
+
+      - name: Preparar npm 11.11.0 aislado del toolcache
+        working-directory: ${{ runner.temp }}
+        run: |
+          $npmRoot = Join-Path $env:RUNNER_TEMP 'musicmatch-npm'
+          New-Item -ItemType Directory -Path $npmRoot -Force | Out-Null
+          $env:TEMP = Join-Path $npmRoot 'tmp'
+          $env:TMP = $env:TEMP
+          $env:npm_config_cache = Join-Path $npmRoot 'cache'
+          $env:npm_config_logs_dir = Join-Path $npmRoot 'logs'
+          $env:npm_config_userconfig = Join-Path $npmRoot 'user.npmrc'
+          $env:npm_config_globalconfig = Join-Path $npmRoot 'global.npmrc'
+          $env:npm_config_prefix = Join-Path $npmRoot 'tooling'
+          foreach ($directory in @($env:TEMP, $env:npm_config_cache, $env:npm_config_logs_dir, $env:npm_config_prefix)) {
+            New-Item -ItemType Directory -Path $directory -Force | Out-Null
+          }
+          New-Item -ItemType File -Path $env:npm_config_userconfig, $env:npm_config_globalconfig -Force | Out-Null
+          $node = (Get-Command node.exe).Source
+          $bundledNpmCli = Join-Path (Split-Path $node) 'node_modules/npm/bin/npm-cli.js'
+          $nodeVersion = & $node --version
+          if ($LASTEXITCODE -ne 0 -or $nodeVersion -ne 'v24.22.0') { throw 'Node efectivo distinto de 24.22.0.' }
+          $bundledNpmVersion = & $node $bundledNpmCli --version
+          if ($LASTEXITCODE -ne 0) { throw 'No se pudo diagnosticar npm incluido.' }
+          Write-Output "Antes del bootstrap: Node=$nodeVersion npm=$bundledNpmVersion"
+          & $node $bundledNpmCli install --prefix $env:npm_config_prefix --no-save --package-lock=false --ignore-scripts --no-audit --no-fund npm@11.11.0
+          if ($LASTEXITCODE -ne 0) { throw 'Bootstrap npm 11.11.0 falló.' }
+          $npmCli = Join-Path $env:npm_config_prefix 'node_modules/npm/bin/npm-cli.js'
+          $npmVersion = & $node $npmCli --version
+          if ($LASTEXITCODE -ne 0 -or $npmVersion -ne '11.11.0') { throw 'npm efectivo distinto de 11.11.0.' }
+          Write-Output "Después del bootstrap: Node=$nodeVersion npm=$npmVersion CLI=$npmCli"
+          "MUSICMATCH_NPM_CLI=$npmCli" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          foreach ($variable in @('TEMP', 'TMP', 'npm_config_cache', 'npm_config_logs_dir', 'npm_config_userconfig', 'npm_config_globalconfig', 'npm_config_prefix')) {
+            "$variable=$([Environment]::GetEnvironmentVariable($variable, 'Process'))" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          }
 
       - name: Revisión, entorno y Node/npm efectivos
         working-directory: frontend
@@ -101,7 +135,7 @@ jobs:
           Write-Output "Runner=$env:RUNNER_OS imagen=$env:ImageOS/$env:ImageVersion PowerShell=$($PSVersionTable.PSVersion)"
           if ($PSVersionTable.PSVersion.Major -ne 5 -or $PSVersionTable.PSVersion.Minor -ne 1) { throw 'Se requiere Windows PowerShell 5.1.' }
           $node = (Get-Command node.exe).Source
-          $npmCli = Join-Path (Split-Path $node) 'node_modules/npm/bin/npm-cli.js'
+          $npmCli = $env:MUSICMATCH_NPM_CLI
           $nodeVersion = & $node --version
           if ($LASTEXITCODE -ne 0 -or $nodeVersion -ne 'v24.22.0') { throw 'Node efectivo distinto de 24.22.0.' }
           $npmVersion = & $node $npmCli --version
@@ -116,7 +150,7 @@ jobs:
           MUSICMATCH_E2E_PORT: '14236'
         run: |
           $node = (Get-Command node.exe).Source
-          $npmCli = Join-Path (Split-Path $node) 'node_modules/npm/bin/npm-cli.js'
+          $npmCli = $env:MUSICMATCH_NPM_CLI
           Write-Output 'Comando: npm ci'
           & $node $npmCli ci
           if ($LASTEXITCODE -ne 0) { throw 'npm ci falló.' }

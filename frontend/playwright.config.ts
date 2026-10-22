@@ -11,7 +11,7 @@ export default defineConfig({
   use: { baseURL, trace: 'on-first-retry' },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
-    command: `npm start -- --host 127.0.0.1 --port ${port}`,
+    command: `"${process.execPath}" "node_modules/@angular/cli/bin/ng.js" serve --host 127.0.0.1 --port ${port}`,
     url: baseURL,
     reuseExistingServer: false,
   },

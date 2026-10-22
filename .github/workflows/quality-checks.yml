@@ -1,0 +1,175 @@
+name: Quality checks
+
+on:
+  push:
+  pull_request:
+
+# También el código de una PR interna se considera no confiable.
+permissions:
+  contents: read
+
+# Receta canónica: docs/local-verification.md (niveles H2 y frontend).
+# Windows PowerShell 5.1 evita inventar una segunda receta Linux/pwsh.
+defaults:
+  run:
+    shell: powershell
+
+env:
+  CI: 'true'
+  MUSICMATCH_MYSQL031: 'false'
+
+jobs:
+  backend:
+    name: Backend H2 / JaCoCo
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - name: Checkout sin credenciales persistidas
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: JDK 26
+        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: '26.0.2.1+1'
+          architecture: x64
+          overwrite-settings: false
+          cache-jdk: false
+
+      - name: Revisión, entorno y wrapper efectivos
+        working-directory: backend
+        run: |
+          Write-Output "Evento=$env:GITHUB_EVENT_NAME revision=$env:GITHUB_SHA intento-workflow=$env:GITHUB_RUN_ATTEMPT"
+          git rev-parse HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'No se pudo identificar el checkout.' }
+          Write-Output "Runner=$env:RUNNER_OS imagen=$env:ImageOS/$env:ImageVersion PowerShell=$($PSVersionTable.PSVersion)"
+          if ($PSVersionTable.PSVersion.Major -ne 5 -or $PSVersionTable.PSVersion.Minor -ne 1) { throw 'Se requiere Windows PowerShell 5.1.' }
+          Write-Output 'MySQL opt-in/SQL real: NO EJECUTADO. Sin Spotify/SMTP/MySQL reales ni .env operativo.'
+          .\mvnw.cmd --version
+          if ($LASTEXITCODE -ne 0) { throw 'No se pudo verificar Maven/JDK.' }
+
+      - name: mvnw.cmd verify (H2 y JaCoCo del scope actual)
+        working-directory: backend
+        run: |
+          $env:MUSICMATCH_MYSQL031 = 'false'
+          .\mvnw.cmd verify
+          if ($LASTEXITCODE -ne 0) { throw 'Backend verify falló; revisar Surefire/JaCoCo en el log.' }
+
+      - name: Contadores Surefire, incluso ante fallo
+        if: always()
+        working-directory: backend
+        run: |
+          $reports = @(Get-ChildItem 'target/surefire-reports/TEST-*.xml' -ErrorAction SilentlyContinue)
+          if ($reports.Count -eq 0) {
+            Write-Output 'Sin reportes Surefire: no se acredita ejecución de tests.'
+          } else {
+            $tests = 0; $skips = 0; $failures = 0; $errors = 0
+            foreach ($report in $reports) {
+              $suite = ([xml](Get-Content $report.FullName -Raw)).testsuite
+              $tests += [int]$suite.tests; $skips += [int]$suite.skipped
+              $failures += [int]$suite.failures; $errors += [int]$suite.errors
+            }
+            Write-Output "Surefire: declarados=$tests ejecutados=$($tests - $skips) omitidos=$skips fallos=$failures errores=$errors"
+          }
+          Write-Output 'MySQL opt-in: NO EJECUTADO. JaCoCo 80% sólo en las áreas/exclusiones de backend/pom.xml, no toda la aplicación.'
+
+  frontend:
+    name: Frontend coverage / budgets / E2E mock
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - name: Checkout sin credenciales persistidas
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Node 24.22.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24.22.0'
+          architecture: x64
+          package-manager-cache: false
+
+      - name: Preparar npm 11.11.0 aislado del toolcache
+        working-directory: ${{ runner.temp }}
+        run: |
+          $npmRoot = Join-Path $env:RUNNER_TEMP 'musicmatch-npm'
+          New-Item -ItemType Directory -Path $npmRoot -Force | Out-Null
+          $env:TEMP = Join-Path $npmRoot 'tmp'
+          $env:TMP = $env:TEMP
+          $env:npm_config_cache = Join-Path $npmRoot 'cache'
+          $env:npm_config_logs_dir = Join-Path $npmRoot 'logs'
+          $env:npm_config_userconfig = Join-Path $npmRoot 'user.npmrc'
+          $env:npm_config_globalconfig = Join-Path $npmRoot 'global.npmrc'
+          $env:npm_config_prefix = Join-Path $npmRoot 'tooling'
+          foreach ($directory in @($env:TEMP, $env:npm_config_cache, $env:npm_config_logs_dir, $env:npm_config_prefix)) {
+            New-Item -ItemType Directory -Path $directory -Force | Out-Null
+          }
+          New-Item -ItemType File -Path $env:npm_config_userconfig, $env:npm_config_globalconfig -Force | Out-Null
+          $node = (Get-Command node.exe).Source
+          $bundledNpmCli = Join-Path (Split-Path $node) 'node_modules/npm/bin/npm-cli.js'
+          $nodeVersion = & $node --version
+          if ($LASTEXITCODE -ne 0 -or $nodeVersion -ne 'v24.22.0') { throw 'Node efectivo distinto de 24.22.0.' }
+          $bundledNpmVersion = & $node $bundledNpmCli --version
+          if ($LASTEXITCODE -ne 0) { throw 'No se pudo diagnosticar npm incluido.' }
+          Write-Output "Antes del bootstrap: Node=$nodeVersion npm=$bundledNpmVersion"
+          & $node $bundledNpmCli install --prefix $env:npm_config_prefix --no-save --package-lock=false --ignore-scripts --no-audit --no-fund npm@11.11.0
+          if ($LASTEXITCODE -ne 0) { throw 'Bootstrap npm 11.11.0 falló.' }
+          $npmCli = Join-Path $env:npm_config_prefix 'node_modules/npm/bin/npm-cli.js'
+          $npmVersion = & $node $npmCli --version
+          if ($LASTEXITCODE -ne 0 -or $npmVersion -ne '11.11.0') { throw 'npm efectivo distinto de 11.11.0.' }
+          Write-Output "Después del bootstrap: Node=$nodeVersion npm=$npmVersion CLI=$npmCli"
+          "MUSICMATCH_NPM_CLI=$npmCli" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          foreach ($variable in @('TEMP', 'TMP', 'npm_config_cache', 'npm_config_logs_dir', 'npm_config_userconfig', 'npm_config_globalconfig', 'npm_config_prefix')) {
+            "$variable=$([Environment]::GetEnvironmentVariable($variable, 'Process'))" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          }
+
+      - name: Revisión, entorno y Node/npm efectivos
+        working-directory: frontend
+        run: |
+          Write-Output "Evento=$env:GITHUB_EVENT_NAME revision=$env:GITHUB_SHA intento-workflow=$env:GITHUB_RUN_ATTEMPT"
+          git rev-parse HEAD
+          if ($LASTEXITCODE -ne 0) { throw 'No se pudo identificar el checkout.' }
+          Write-Output "Runner=$env:RUNNER_OS imagen=$env:ImageOS/$env:ImageVersion PowerShell=$($PSVersionTable.PSVersion)"
+          if ($PSVersionTable.PSVersion.Major -ne 5 -or $PSVersionTable.PSVersion.Minor -ne 1) { throw 'Se requiere Windows PowerShell 5.1.' }
+          $node = (Get-Command node.exe).Source
+          $npmCli = $env:MUSICMATCH_NPM_CLI
+          $nodeVersion = & $node --version
+          if ($LASTEXITCODE -ne 0 -or $nodeVersion -ne 'v24.22.0') { throw 'Node efectivo distinto de 24.22.0.' }
+          $npmVersion = & $node $npmCli --version
+          if ($LASTEXITCODE -ne 0 -or $npmVersion -ne '11.11.0') { throw 'npm efectivo distinto de 11.11.0.' }
+          Write-Output "Node=$nodeVersion npm=$npmVersion"
+          Write-Output 'E2E API/WS/sensor MOCK, headless y servidor propio; sin GPS/OAuth/SMTP/MySQL reales.'
+          Write-Output 'Playwright: casos únicos e intentos en reporter list; hasta 2 retries por caso en CI, no son casos nuevos ni arreglo de flakiness.'
+
+      - name: Receta frontend (instalación limpia, coverage, budgets, E2E)
+        working-directory: frontend
+        env:
+          MUSICMATCH_E2E_PORT: '14236'
+        run: |
+          $node = (Get-Command node.exe).Source
+          $npmCli = $env:MUSICMATCH_NPM_CLI
+          Write-Output 'Comando: npm ci'
+          & $node $npmCli ci
+          if ($LASTEXITCODE -ne 0) { throw 'npm ci falló.' }
+          Write-Output 'Comando: npm test -- --coverage (umbrales/exclusiones de vitest.config.ts)'
+          & $node $npmCli test -- --coverage
+          if ($LASTEXITCODE -ne 0) { throw 'Tests/cobertura frontend fallaron.' }
+          Write-Output 'Comando: npm run build (budgets de angular.json)'
+          & $node $npmCli run build
+          if ($LASTEXITCODE -ne 0) { throw 'Build/budgets fallaron.' }
+          Write-Output 'Preparación: playwright install chromium (caché de pruebas, no navegador del usuario)'
+          & $node node_modules/playwright/cli.js install chromium
+          if ($LASTEXITCODE -ne 0) { throw 'Preparación Chromium falló.' }
+          Write-Output 'Comando: npm run e2e (API/WS/sensor mock)'
+          & $node $npmCli run e2e
+          if ($LASTEXITCODE -ne 0) { throw 'E2E falló; revisar intentos y resultado final en el log.' }
+
+      - name: Límites de evidencia, incluso ante fallo
+        if: always()
+        run: |
+          Write-Output 'El log de cada comando conserva su resultado; pasos no alcanzados NO son PASS.'
+          Write-Output 'MySQL opt-in/SQL real: NO EJECUTADO. E2E simula API/WS/sensor; no prueba transporte STOMP conectado.'
+          Write-Output 'Retries e intentos de workflow no se suman como tests nuevos. No se publican artefactos ni se usan secretos de servicios.'

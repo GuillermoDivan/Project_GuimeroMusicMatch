@@ -14,6 +14,10 @@ Architecture: `core` contains auth, HTTP/interceptor, guards, models and API/STO
 
 The frontend calls MusicMatch only. The backend manages Spotify OAuth, music synchronization and session issuance. STOMP sends JWT authentication in the CONNECT frame.
 
+See the [local verification guide (Spanish)](../docs/local-verification.md) for explicit coverage (`npm test -- --coverage`), unchanged build budgets and headless E2E. Tests mock API/WebSocket and the location sensor: they do not prove connected STOMP, GPS, MySQL or real Spotify/SMTP. The guide also covers the official npm CLI fallback and selecting the same Node for the E2E child server.
+
+Private location needs explicit consent; status/revision, 720h UTC expiry and reciprocal 5/25/100/500km radii govern new matches. Withdrawal preserves previous chats/matches. Backend demo never seeds location/consent or substitutes OAuth: reset true can delete demo relationships with third parties and related chat data; false still rewrites profiles/passwords/preferences/bans. Removing the profile does not erase persisted data.
+
 ---
 
 ## Español
@@ -33,7 +37,7 @@ npm start
 
 La aplicación queda disponible en `http://localhost:4200`. La compilación se genera con `npm run build`.
 
-La verificación incluye `npm test` (Vitest 4.1.11) y `npm run e2e` (Playwright con API simulada, sin Spotify/SMTP/MySQL). Si hace falta instalar Chromium para las pruebas, ejecutar `npx playwright install chromium`.
+La [guía canónica por niveles](../docs/local-verification.md) incluye `npm test -- --coverage` (Vitest 4.1.11, mínimos80 explícitos), `npm run build` con budgets existentes y `npm run e2e` (Playwright headless con API/WS simulados, sin Spotify/SMTP/MySQL). Si hace falta instalar Chromium para las pruebas, ejecutar `npx playwright install chromium`. Si falta npm.cmd, la guía usa el entrypoint oficial npm con el Node seleccionado; el servidor hijo E2E usa ese mismo Node y la CLI Angular instalada.
 
 Playwright siempre inicia su propio frontend y no reutiliza servidores existentes. Si el puerto 4200 está ocupado, definir `MUSICMATCH_E2E_PORT` con un puerto local libre en la consola actual antes de ejecutar E2E.
 
@@ -49,6 +53,10 @@ Playwright siempre inicia su propio frontend y no reutiliza servidores existente
 - Reporte de mensajes y bloqueo desde la conversación.
 - Edición de perfil, avatar, preferencias, Spotify, bloqueados y cuenta.
 - Área ADMIN para reportes, auditoría e invitaciones administrativas.
+
+La ubicación se solicita con consentimiento explícito y se conserva en la API privada separada del perfil; puede retirarse. El estado/revisión, TTL de 720h UTC y radios recíprocos 5/25/100/500km condicionan nuevas compatibilidades. Retirar ubicación no borra matches/chats previos. Los tests geográficos usan sensor ficticio: no GPS ni permisos físicos del dispositivo.
+
+El perfil demo pertenece al backend, no crea consentimiento/ubicación ni un proveedor OAuth ficticio. Reset true puede borrar relaciones demo con terceros y chats/mensajes/reportes; false sigue reescribiendo perfiles, contraseñas, preferencias y bans. Retirar el perfil demo no borra lo persistido. Ver los límites completos en la guía; un E2E verde no acredita MySQL, Spotify, SMTP ni STOMP real conectado.
 
 ## Arquitectura Frontend
 

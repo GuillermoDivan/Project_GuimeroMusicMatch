@@ -1,15 +1,18 @@
-<# Comprueba MySQL real en el esquema aislado jaccard_qa ya preparado por verify-jaccard.ps1.
+﻿<# Comprueba MySQL real en el esquema aislado jaccard_qa ya preparado por verify-jaccard.ps1.
 Todos los puntos son ficticios; nunca usa sensor, Spotify o SMTP. #>
-param([Parameter(Mandatory=$true)][string]$ContainerName)
+param([Parameter(Mandatory=$true)][string]$ContainerName, [Parameter(Mandatory=$true)][object]$Context)
 $ErrorActionPreference='Stop'
-$target=(docker inspect $ContainerName | ConvertFrom-Json)[0]
+Set-StrictMode -Version Latest
+. (Join-Path $PSScriptRoot 'local-mysql-guard.ps1')
+if ($ContainerName -cne $Context.Cid) { throw 'Se exige el CID exacto del contexto propietario.' }
+Assert-LocalMysqlOwned $Context
+$target=(ConvertFrom-Json (Invoke-LocalDocker @('inspect',$ContainerName) -Engine $Context.Engine))[0]
 if(!$target.State.Running -or $target.Config.Labels.project -ne 'musicmatch' -or $target.Config.Labels.change -ne 'MUMA-031') { throw 'Destino no es MySQL MusicMatch031 propio.' }
 if(!$env:MYSQL_PWD) { throw 'MYSQL_PWD requerido sólo en proceso.' }
 $script:checks=0
 function Sql([string]$statement) {
-  $rows=docker exec -e MYSQL_PWD $ContainerName mysql -uroot --batch --raw --skip-column-names jaccard_qa "--execute=$statement"
-  if($LASTEXITCODE -ne 0) { throw 'Fallo MySQL; no continuar ni usar fallback.' }
-  return $rows
+  $rows=Invoke-OwnedMysqlDocker $Context @('exec','-e','MYSQL_PWD',$ContainerName,'mysql','-uroot','--batch','--raw','--skip-column-names','jaccard_qa',"--execute=$statement")
+  if ($rows) { return $rows -split '\r?\n' }
 }
 function Check([string]$name,[string]$statement,[string]$expected) {
   $actual=(Sql $statement) -join "`n"

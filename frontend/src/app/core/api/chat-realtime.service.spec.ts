@@ -5,7 +5,11 @@ import { SessionLifecycleService } from '../auth/session-lifecycle.service';
 import { ChatMessage } from '../models/matching.models';
 import { ChatRealtimeService } from './chat-realtime.service';
 
-const instances = vi.hoisted(() => [] as any[]);
+const instances = vi.hoisted(() => {
+  // Angular comparte módulos entre specs: el componente puede haber cargado el cliente real.
+  vi.resetModules();
+  return [] as any[];
+});
 vi.mock('@stomp/stompjs', () => ({ Client: class {
   constructor() { instances.push(this); }
   connected = false;

@@ -1,29 +1,32 @@
-<#
+﻿<#
 .SYNOPSIS
 Verifies the real MySQL procedure against the disposable QA fixture.
 .DESCRIPTION
-Requires a running MySQL container labelled project=musicmatch, change=MUMA-033.
+Requires a newly owned MySQL container labelled project=musicmatch, change=MUMA-033/031.
 MYSQL_PWD is passed through the environment, not printed or embedded in arguments.
 Resets ONLY the disposable jaccard_qa schema inside that container.
 .EXAMPLE
-$env:MYSQL_PWD = 'disposable-test-password'
-.\src\test\scripts\verify-jaccard.ps1 -ContainerName musicmatch-test-mysql
+.\src\test\scripts\verify-local-mysql.ps1 -EnableMySql
 #>
 param(
     [Parameter(Mandatory = $true)]
     [string]$ContainerName,
-    [ValidatePattern('^[A-Za-z0-9_]+$')]
+    [Parameter(Mandatory = $true)]
+    [object]$Context,
+    [ValidateSet('root')]
     [string]$User = 'root'
 )
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
+. (Join-Path $PSScriptRoot 'local-mysql-guard.ps1')
+if ($ContainerName -cne $Context.Cid) { throw 'Se exige el CID exacto del contexto propietario.' }
+Assert-LocalMysqlOwned $Context
 if ([string]::IsNullOrWhiteSpace($env:MYSQL_PWD)) {
     throw 'Set MYSQL_PWD to the disposable MySQL password for this process.'
 }
 
-$inspection = docker inspect $ContainerName
-if ($LASTEXITCODE -ne 0) { throw 'Cannot inspect the target MySQL container.' }
+$inspection = Invoke-LocalDocker @('inspect',$ContainerName) -Engine $Context.Engine
 $target = ($inspection | ConvertFrom-Json)[0]
 if (!$target.State.Running -or $target.Config.Labels.project -ne 'musicmatch' -or
         $target.Config.Labels.change -notin @('MUMA-033','MUMA-031')) {
@@ -34,22 +37,16 @@ $backend = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
 $fixture = (Resolve-Path (Join-Path $backend 'src/test/resources/jaccard-regression.sql')).Path
 $procedure = (Resolve-Path (Join-Path $backend 'stored_procedures/AlgorithmMatches.sql')).Path
 "Target: $($target.Id); resetting disposable schema jaccard_qa only."
-docker cp $fixture "${ContainerName}:/tmp/musicmatch-jaccard-fixture.sql"
-if ($LASTEXITCODE -ne 0) { throw 'Fixture copy failed.' }
-docker cp $procedure "${ContainerName}:/tmp/musicmatch-jaccard-procedure.sql"
-if ($LASTEXITCODE -ne 0) { throw 'Procedure copy failed.' }
-docker exec -e MYSQL_PWD $ContainerName mysql "--user=$User" '--execute=DROP DATABASE IF EXISTS jaccard_qa'
-if ($LASTEXITCODE -ne 0) { throw 'Disposable schema reset failed.' }
-docker exec -e MYSQL_PWD $ContainerName sh -c "mysql --user=$User < /tmp/musicmatch-jaccard-fixture.sql"
-if ($LASTEXITCODE -ne 0) { throw 'Fixture installation failed.' }
-docker exec -e MYSQL_PWD $ContainerName sh -c "mysql --user=$User jaccard_qa < /tmp/musicmatch-jaccard-procedure.sql"
-if ($LASTEXITCODE -ne 0) { throw 'Real procedure installation failed.' }
+Invoke-OwnedMysqlDocker $Context @('cp',$fixture,"${ContainerName}:/tmp/musicmatch-jaccard-fixture.sql")
+Invoke-OwnedMysqlDocker $Context @('cp',$procedure,"${ContainerName}:/tmp/musicmatch-jaccard-procedure.sql")
+Invoke-OwnedMysqlDocker $Context @('exec','-e','MYSQL_PWD',$ContainerName,'mysql',"--user=$User",'--execute=DROP DATABASE IF EXISTS jaccard_qa')
+Invoke-OwnedMysqlDocker $Context @('exec','-e','MYSQL_PWD',$ContainerName,'sh','-c',"mysql --user=$User < /tmp/musicmatch-jaccard-fixture.sql")
+Invoke-OwnedMysqlDocker $Context @('exec','-e','MYSQL_PWD',$ContainerName,'sh','-c',"mysql --user=$User jaccard_qa < /tmp/musicmatch-jaccard-procedure.sql")
 
 $script:passed = 0
 function Invoke-Sql([string]$Sql) {
-    $result = docker exec -e MYSQL_PWD $ContainerName mysql "--user=$User" --batch --raw --skip-column-names jaccard_qa "--execute=$Sql"
-    if ($LASTEXITCODE -ne 0) { throw "MySQL execution failed: $Sql" }
-    return $result
+    $result = Invoke-OwnedMysqlDocker $Context @('exec','-e','MYSQL_PWD',$ContainerName,'mysql',"--user=$User",'--batch','--raw','--skip-column-names','jaccard_qa',"--execute=$Sql")
+    if ($result) { return $result -split '\r?\n' }
 }
 
 function Assert-Pair([string]$Name, [long]$From, [long]$To, [decimal]$Expected) {

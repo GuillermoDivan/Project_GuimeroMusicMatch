@@ -26,6 +26,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Opt-in explícito: únicamente esquema propio031 local. No usa mocks de JPA/procedimiento. */
 @EnabledIfEnvironmentVariable(named="MUSICMATCH_MYSQL031", matches="true")
+@org.springframework.test.context.ContextConfiguration(initializers=LocalMySqlPreflight.class)
 @SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.DEFINED_PORT, properties={
     "server.address=127.0.0.1", "server.port=18081", "spring.config.import=",
     "spring.datasource.url=${MUSICMATCH_MYSQL031_URL}", "spring.datasource.username=root", "spring.datasource.password=${MUSICMATCH_MYSQL031_PASSWORD}",

@@ -48,6 +48,8 @@ Real Angular screens connected to the local Spring/MySQL API, captured in an iso
 
 The backend separates domain, application and infrastructure; Angular separates core, shared and feature areas. These flows show the scope of the current evolution without asserting an absolute complexity ranking against its starting point. Test tools and thresholds describe repository configuration, not a fresh test-run result.
 
+[Architecture and technical decisions (Spanish)](docs/architecture.md): static diagram and source-backed retrospective decisions on Spotify, private location and per-pair transactions.
+
 ### Authorship and terms
 
 Copyright 2026 GuillermoDivan applies **only to the author's own contributions**. [Provenance](docs/provenance.md) records MusicMatch as the starting point; it does not claim a complete rewrite or ownership of all assets.
@@ -162,6 +164,8 @@ Pantallas reales de Angular conectadas a la API local Spring/MySQL, capturadas e
 | Fuentes de verificación | Spring Boot/Security Test, H2 y gates JaCoCo 80% delimitados; Vitest y E2E Playwright con APIs simuladas | [configuración de build backend](backend/pom.xml), [tests backend](backend/src/test/java/com/guimero/musicmatch), [scripts frontend](frontend/package.json), [fuentes E2E](frontend/e2e) |
 
 El backend separa dominio, aplicación e infraestructura; Angular separa core, shared y features. Estos flujos muestran el alcance de la evolución actual sin afirmar una superioridad absoluta de complejidad sobre el punto de partida. Herramientas y umbrales de pruebas describen configuración del repositorio, no el resultado de una ejecución nueva.
+
+[Arquitectura y decisiones técnicas](docs/architecture.md): diagrama estático y decisiones retrospectivas trazables sobre Spotify, ubicación privada y transacciones por par.
 
 ### Autoría y términos
 

@@ -8,6 +8,11 @@ sin `.env` operativo ni credenciales compartidas. No necesita archivos locales
 externos al checkout salvo las herramientas/dependencias indicadas. No se ha
 comprobado una receta Linux equivalente. Un nivel omitido **no** es PASS.
 
+El [caso técnico de arquitectura](architecture.md) explica las fronteras de
+Spotify/STOMP, la ubicación privada y la transacción por par, con enlaces a
+fuentes y pruebas. Complementa esta receta; no sustituye la ejecución de cada
+nivel ni convierte un E2E simulado en evidencia de MySQL o proveedores reales.
+
 ## Herramientas y selección de nivel
 
 | Nivel | Precondiciones | Efectos y resultado |

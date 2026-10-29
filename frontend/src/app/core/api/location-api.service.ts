@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { appEnvironment } from '../config/app-environment';
 
-export interface LocationStatus { available: boolean; receivedAt: string | null; expiresAt: string | null; }
+import { LocationStatus } from '../models/location-status';
 @Injectable({ providedIn: 'root' })
 export class LocationApiService {
   private readonly http = inject(HttpClient);

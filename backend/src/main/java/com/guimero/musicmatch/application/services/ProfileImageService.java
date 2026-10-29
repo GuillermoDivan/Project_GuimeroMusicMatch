@@ -16,7 +16,7 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
@@ -59,7 +59,12 @@ public class ProfileImageService {
         String filename = UUID.randomUUID() + extension;
         try {
             Files.createDirectories(directory);
-            Files.copy(file.getInputStream(), directory.resolve(filename), StandardCopyOption.REPLACE_EXISTING);
+            // Raíz de configuración confiable; el cliente no elige ni directorios ni nombre final.
+            Path destination = directory.toRealPath().resolve(filename);
+            try (InputStream input = file.getInputStream()) {
+                // Sin REPLACE_EXISTING: tampoco se sigue/sobrescribe un enlace preexistente.
+                Files.copy(input, destination);
+            }
         } catch (IOException exception) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "No se pudo guardar la imagen.", exception);
         }
@@ -70,8 +75,10 @@ public class ProfileImageService {
 
     private void validateFilename(String filename, String extension) {
         if (filename == null || filename.isBlank()
+                || filename.contains("/") || filename.contains("\\") || filename.contains(":")
+                || filename.chars().anyMatch(Character::isISOControl)
                 || !filename.equals(Paths.get(filename).getFileName().toString())
-                || !filename.toLowerCase().endsWith(extension)) {
+                || !filename.toLowerCase(Locale.ROOT).endsWith(extension)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El nombre de la imagen no es válido.");
         }
     }

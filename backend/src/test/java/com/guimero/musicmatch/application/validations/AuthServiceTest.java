@@ -1,7 +1,7 @@
 package com.guimero.musicmatch.application.validations;
 
 import com.guimero.musicmatch.domain.dtos.AuthResponse;
-import com.guimero.musicmatch.domain.dtos.LoginDTO;
+import com.guimero.musicmatch.domain.dtos.LoginRequestDto;
 import com.guimero.musicmatch.domain.dtos.user.UserCreateDto;
 import com.guimero.musicmatch.domain.entities.User;
 import com.guimero.musicmatch.domain.entities.enums.Gender;
@@ -48,7 +48,7 @@ class AuthServiceTest {
         when(jwtService.issueTokens(user)).thenReturn(response);
         when(jwtService.extractRefreshClaims("refresh")).thenReturn(claims);
 
-        AuthResponse result = service.login(new LoginDTO("  USER@EXAMPLE.COM ", "password"), "ip-1");
+        AuthResponse result = service.login(new LoginRequestDto("  USER@EXAMPLE.COM ", "password"), "ip-1");
 
         assertEquals(response, result);
         verify(authenticationManager).authenticate(

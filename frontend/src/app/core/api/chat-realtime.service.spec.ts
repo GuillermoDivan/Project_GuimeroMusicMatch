@@ -2,34 +2,26 @@ import { TestBed } from '@angular/core/testing';
 import { of, Subject, throwError } from 'rxjs';
 import { SessionService } from '../auth/session.service';
 import { SessionLifecycleService } from '../auth/session-lifecycle.service';
-import { ChatMessage } from '../models/matching.models';
+import { ChatMessage } from '../models/chat-message';
 import { ChatRealtimeService } from './chat-realtime.service';
+import { StompClientMock } from './stomp-client.spec-helper';
 
-const instances = vi.hoisted(() => {
+vi.hoisted(() => {
   // Angular comparte módulos entre specs: el componente puede haber cargado el cliente real.
   vi.resetModules();
-  return [] as any[];
 });
-vi.mock('@stomp/stompjs', () => ({ Client: class {
-  constructor() { instances.push(this); }
-  connected = false;
-  connectHeaders = {};
-  activate = vi.fn();
-  deactivate = vi.fn(() => Promise.resolve());
-  publish = vi.fn();
-  subscribe = vi.fn(() => ({ unsubscribe: vi.fn() }));
-} }));
+vi.mock('@stomp/stompjs', async () => ({ Client: (await import('./stomp-client.spec-helper')).StompClientMock }));
 
 describe('ChatRealtimeService', () => {
   let service: ChatRealtimeService;
   let session: SessionService;
   const lifecycle = { credential: vi.fn() };
-  const clients = () => instances;
+  const clients = () => StompClientMock.instances as any[];
   const message: ChatMessage = { messageId: 1, chatId: 10, authorId: 7, content: 'Hola', createdAt: '2026-10-20T10:00:00', deliveryStatus: 'SENT', deliveredAt: null, readAt: null };
   beforeEach(() => {
     localStorage.clear();
     vi.clearAllMocks();
-    instances.length = 0;
+    StompClientMock.instances.length = 0;
     TestBed.configureTestingModule({ providers: [{ provide: SessionLifecycleService, useValue: lifecycle }] });
     session = TestBed.inject(SessionService);
     session.setSession({ token: 'old', refreshToken: 'r', userId: 3, role: 'USER' });

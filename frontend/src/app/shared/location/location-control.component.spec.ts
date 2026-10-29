@@ -4,7 +4,8 @@ import { TestBed } from '@angular/core/testing';
 import { LocationControlComponent } from './location-control.component';
 import { SessionService } from '../../core/auth/session.service';
 import { GeolocationService } from '../../core/api/geolocation.service';
-import { LocationApiService, LocationStatus } from '../../core/api/location-api.service';
+import { LocationApiService } from '../../core/api/location-api.service';
+import { LocationStatus } from '../../core/models/location-status';
 import { appEnvironment } from '../../core/config/app-environment';
 import { Subject } from 'rxjs';
 

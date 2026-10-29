@@ -157,9 +157,4 @@ class WebSocketConfigTest {
         return chat;
     }
 
-    private static class TestChannelRegistration extends ChannelRegistration {
-        ChannelInterceptor firstInterceptor() {
-            return getInterceptors().getFirst();
-        }
-    }
 }

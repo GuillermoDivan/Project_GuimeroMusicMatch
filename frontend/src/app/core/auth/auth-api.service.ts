@@ -2,7 +2,11 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { map, Observable } from 'rxjs';
 import { appEnvironment } from '../config/app-environment';
-import { AuthSession, LoginRequest, RegisterRequest, RegisterResponse, SpotifyLinkResponse } from '../models/auth.models';
+import { AuthSession } from '../models/auth-session';
+import { LoginRequest } from '../models/login-request';
+import { RegisterRequest } from '../models/register-request';
+import { RegisterResponse } from '../models/register-response';
+import { SpotifyLinkResponse } from '../models/spotify-link-response';
 
 @Injectable({ providedIn: 'root' })
 export class AuthApiService {

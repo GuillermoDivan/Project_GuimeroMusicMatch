@@ -85,7 +85,9 @@ public class SpotifyOAuthSuccessHandler implements AuthenticationSuccessHandler 
                 .uri(TOP_ARTISTS_URL)
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
                 .retrieve()
-                .body(new ParameterizedTypeReference<>() {});
+                .body(ParameterizedTypeReference.forType(
+                        org.springframework.core.ResolvableType.forClassWithGenerics(
+                                Map.class, String.class, Object.class).getType()));
         return response == null ? Collections.emptyMap() : response;
     }
 

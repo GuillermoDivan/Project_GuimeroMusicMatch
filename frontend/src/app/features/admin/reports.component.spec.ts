@@ -2,8 +2,10 @@ import { provideHttpClient, withXhr } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { ReportPage } from '../../core/api/admin-api.service';
-import { MessagePage, ModerationStatus, ReportedMessage } from '../../core/models/matching.models';
+import { ReportPage } from '../../core/models/report-page';
+import { MessagePage } from '../../core/models/message-page';
+import { ModerationStatus } from '../../core/models/moderation-status';
+import { ReportedMessage } from '../../core/models/reported-message';
 import { appEnvironment } from '../../core/config/app-environment';
 import { AdminReportsComponent } from './reports.component';
 

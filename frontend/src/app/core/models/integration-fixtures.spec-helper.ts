@@ -1,5 +1,10 @@
-import { ChatMessage, ChatSummary, MatchItem, MessagePage, PageResponse } from './matching.models';
-import { MatchPreferences, UserProfile } from './profile.models';
+import { ChatMessage } from './chat-message';
+import { ChatSummary } from './chat-summary';
+import { MatchItem } from './match-item';
+import { MessagePage } from './message-page';
+import { PageResponse } from './page-response';
+import { MatchPreferences } from './match-preferences';
+import { UserProfile } from './user-profile';
 
 export const user = (userId = 7): UserProfile => ({
   userId, name: `Persona ${userId}`, birthdate: '1990-01-01', photo: '/default-avatar.svg',

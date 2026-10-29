@@ -1,5 +1,7 @@
 package com.guimero.musicmatch.application.implementations;
 
+import com.guimero.musicmatch.application.validations.ResourceIds;
+
 import com.guimero.musicmatch.domain.dtos.chat.ChatCreateDto;
 import com.guimero.musicmatch.domain.dtos.chat.ChatReadDto;
 import com.guimero.musicmatch.domain.dtos.mappers.ChatMapper;
@@ -58,7 +60,7 @@ public class ChatServiceImpl implements ChatService {
     @Transactional(readOnly = true)
     @Override
     public ChatReadDto findById(Long id) {
-        this.validId(id, "chat");
+        ResourceIds.requirePositive(id, "chat");
 
         Optional<Chat> optionalChat = this.chatRepository.findById(id);
 
@@ -76,7 +78,7 @@ public class ChatServiceImpl implements ChatService {
     @Transactional(readOnly = true)
     @Override
     public Page<ChatReadDto> findAllByUserId(Long userId, Pageable paging) {
-        this.validId(userId, "usuario");
+        ResourceIds.requirePositive(userId, "usuario");
 
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new UserNotFoundException(userId));
@@ -91,13 +93,4 @@ public class ChatServiceImpl implements ChatService {
         });
     }
 
-    private void validId(Long id, String subject){
-        if(id == null){
-            throw new IdNotNullException(subject);
-        }
-
-        if(id < 1){
-            throw new IdLessThanOneException(subject);
-        }
-    }
 }

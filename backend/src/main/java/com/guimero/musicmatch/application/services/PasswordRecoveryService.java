@@ -18,11 +18,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
-import java.util.HexFormat;
 import java.util.Locale;
 import java.util.UUID;
 
@@ -73,6 +69,7 @@ public class PasswordRecoveryService {
     }
 
     private void issue(User user) {
+        String recipient = MailRecipient.requireSingle(user.getEmail());
         tokenRepository.deleteAllByUserAndUsedAtIsNull(user);
         String rawToken = UUID.randomUUID() + UUID.randomUUID().toString();
         PasswordResetToken token = new PasswordResetToken();
@@ -84,7 +81,7 @@ public class PasswordRecoveryService {
 
         SimpleMailMessage email = new SimpleMailMessage();
         email.setFrom(sender);
-        email.setTo(user.getEmail());
+        email.setTo(recipient);
         email.setSubject("Recuperación de contraseña de MusicMatch");
         email.setText("""
                 Hola %s:
@@ -105,12 +102,6 @@ public class PasswordRecoveryService {
     }
 
     private String hash(String rawToken) {
-        try {
-            byte[] digest = MessageDigest.getInstance("SHA-256")
-                    .digest(rawToken.getBytes(StandardCharsets.UTF_8));
-            return HexFormat.of().formatHex(digest);
-        } catch (NoSuchAlgorithmException exception) {
-            throw new IllegalStateException("No se pudo preparar el token de recuperación.", exception);
-        }
+        return TokenDigest.sha256(rawToken, "No se pudo preparar el token de recuperación.");
     }
 }

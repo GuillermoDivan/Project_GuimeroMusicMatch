@@ -240,12 +240,27 @@ No implica un broadcast READ por mensaje. La API verifica rol y participación;
 los endpoints de auditoría ADMIN no hacen al administrador participante.
 
 [WebSocketConfig](../backend/src/main/java/com/guimero/musicmatch/application/configurations/WebSocketConfig.java)
-autentica JWT Bearer en CONNECT, rechaza ADMIN y exige chat activo y membresía
+registra el [interceptor STOMP](../backend/src/main/java/com/guimero/musicmatch/application/configurations/JwtStompChannelInterceptor.java),
+que autentica JWT Bearer en CONNECT, rechaza ADMIN y exige chat activo y membresía
 en SEND y SUBSCRIBE de chat. La cola privada `/user/queue/history` requiere
 autenticación; la solicitud de historial comprueba participación en su chat.
 [WebSocketController](../backend/src/main/java/com/guimero/musicmatch/infrastructure/controllers/WebSocketController.java)
 difunde mensajes y confirmaciones de entrega al topic del chat y devuelve
 historial paginado a la cola privada del usuario.
+
+El controlador usa directamente `MessageService`, sin una delegación paralela
+exclusiva de WebSocket. Perfil y onboarding comparten la política de cancelación
+por vista/sesión y validan el destino de vinculación antes de navegar: únicamente
+el endpoint OAuth del backend, no una URL externa recibida en JSON. Los mensajes,
+perfiles y reportes siguen siendo texto mediante bindings Angular, sin HTML de
+usuario ni bypass de sanitización.
+La resolución común de avatares permite protocolos HTTP/HTTPS (además de las
+referencias locales del producto) y usa el avatar predeterminado para otros
+protocolos o URLs inválidas; no confía sólo en el contexto de imagen del navegador.
+Las subidas conservan nombre UUID de servidor,
+validación de formato/tamaño/cabecera y escritura sin reemplazar destinos previos;
+los destinatarios de correo deben ser un único buzón sin CRLF. Estos controles y
+las pruebas negativas acotadas no certifican inmunidad universal.
 
 El [cliente STOMP](../frontend/src/app/core/api/chat-realtime.service.ts) reconecta
 con credenciales de la generación de sesión actual. Sus envíos pendientes son

@@ -4,16 +4,9 @@ import { Subject, firstValueFrom } from 'rxjs';
 import { appEnvironment } from '../config/app-environment';
 import { SessionService } from '../auth/session.service';
 import { SessionLifecycleService } from '../auth/session-lifecycle.service';
-import { ChatMessage, MessagePage } from '../models/matching.models';
-
-interface ChatContext {
-  client: Client;
-  chatId: number;
-  userId: number;
-  generation: number;
-  pending: string[];
-  delivered: Set<number>;
-}
+import { ChatMessage } from '../models/chat-message';
+import { MessagePage } from '../models/message-page';
+import { ChatContext } from './chat-context';
 
 @Injectable({ providedIn: 'root' })
 export class ChatRealtimeService {

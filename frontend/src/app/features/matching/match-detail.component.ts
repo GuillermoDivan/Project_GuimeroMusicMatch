@@ -1,14 +1,14 @@
 import { Component, DestroyRef, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { EMPTY, MonoTypeOperatorFunction, defer, takeUntil } from 'rxjs';
 import { DecimalPipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatchingApiService } from '../../core/api/matching-api.service';
 import { SessionService } from '../../core/auth/session.service';
+import { withinView } from '../../core/auth/within-view';
 import { profileImageUrl } from '../../core/models/profile-image';
-import { MatchItem } from '../../core/models/matching.models';
-import { UserProfile } from '../../core/models/profile.models';
+import { MatchItem } from '../../core/models/match-item';
+import { UserProfile } from '../../core/models/user-profile';
 import { BrandComponent } from '../../shared/brand/brand.component';
+import { compatibilityLabel } from './compatibility-label';
 
 @Component({
   selector: 'app-match-detail',
@@ -22,8 +22,7 @@ export class MatchDetailComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly matchingApi = inject(MatchingApiService);
   private readonly session = inject(SessionService);
-  private readonly viewGeneration = this.session.generation();
-  private readonly destroyRef = inject(DestroyRef);
+  private readonly withinView = withinView(this.session, inject(DestroyRef));
   protected readonly match = signal<MatchItem | null>(null);
   protected readonly loading = signal(true);
   protected readonly errorMessage = signal('');
@@ -56,20 +55,8 @@ export class MatchDetailComponent implements OnInit {
         : match.user1
       : null;
   }
-  protected imageUrl(photo: string | null): string {
-    return profileImageUrl(photo);
-  }
-  protected compatibilityLabel(score: number): string {
-    return score >= 91
-      ? 'Melodías gemelas'
-      : score >= 81
-        ? 'Ritmo perfecto'
-        : score >= 71
-          ? 'Buenos acordes'
-          : score >= 55
-            ? 'Notas similares'
-            : 'No desafinan';
-  }
+  protected readonly imageUrl = profileImageUrl;
+  protected readonly compatibilityLabel = compatibilityLabel;
   protected closeMatch(): void {
     const id = this.match()?.matchId;
     if (!id || !window.confirm('¿Cerrar este match?')) return;
@@ -103,9 +90,4 @@ export class MatchDetailComponent implements OnInit {
     });
   }
 
-  private withinView<T>(): MonoTypeOperatorFunction<T> {
-    return source => defer(() => this.destroyRef.destroyed || this.viewGeneration !== this.session.generation()
-      ? EMPTY
-      : source.pipe(takeUntil(this.session.invalidated), takeUntilDestroyed(this.destroyRef)));
-  }
 }

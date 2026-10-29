@@ -1,5 +1,5 @@
 import { Injectable, computed, signal } from '@angular/core';
-import { AuthSession } from '../models/auth.models';
+import { AuthSession } from '../models/auth-session';
 import { Subject } from 'rxjs';
 
 const SESSION_KEY = 'musicmatch.session';

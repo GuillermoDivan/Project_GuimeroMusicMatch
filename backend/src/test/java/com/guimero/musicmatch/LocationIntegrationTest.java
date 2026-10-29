@@ -30,18 +30,11 @@ import static org.junit.jupiter.api.Assertions.*;
     "MAIL_USERNAME=test", "MAIL_PASSWORD=test", "spring.mail.host=127.0.0.1", "spring.mail.port=1",
     "app.cors.allowed-origin=http://127.0.0.1:14203", "logging.level.org.springframework.security=WARN"
 })
-@Import(LocationIntegrationTest.TimeConfig.class)
+@Import(LocationTestTimeConfiguration.class)
 @org.junit.jupiter.api.extension.ExtendWith(org.springframework.boot.test.system.OutputCaptureExtension.class)
 class LocationIntegrationTest {
-    static final Instant START = Instant.parse("2026-10-21T00:00:00Z");
-    static final AtomicReference<Instant> time = new AtomicReference<>(START);
-    @TestConfiguration static class TimeConfig {
-        @Bean @Primary Clock testClock() { return new Clock() {
-            public ZoneId getZone() { return ZoneOffset.UTC; }
-            public Clock withZone(ZoneId zone) { return this; }
-            public Instant instant() { return time.get(); }
-        }; }
-    }
+    static final Instant START = LocationTestClock.START;
+    static final AtomicReference<Instant> time = LocationTestClock.time;
     @Autowired UserRepository users;
     @Autowired UserLocationRepository points;
     @Autowired UserLocationStateRepository states;

@@ -2,7 +2,8 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { appEnvironment } from '../config/app-environment';
-import { UserProfile, UserUpdateRequest } from '../models/profile.models';
+import { UserProfile } from '../models/user-profile';
+import { UserUpdateRequest } from '../models/user-update-request';
 
 @Injectable({ providedIn: 'root' })
 export class UserApiService {

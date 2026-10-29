@@ -2,12 +2,10 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { appEnvironment } from '../config/app-environment';
-import { MessagePage, ModerationStatus, PageResponse, ReportedMessage } from '../models/matching.models';
-
-export interface ReportPage extends PageResponse<ReportedMessage> {
-  first: boolean;
-  last: boolean;
-}
+import { MessagePage } from '../models/message-page';
+import { ModerationStatus } from '../models/moderation-status';
+import { ReportedMessage } from '../models/reported-message';
+import { ReportPage } from '../models/report-page';
 
 @Injectable({ providedIn: 'root' })
 export class AdminApiService {

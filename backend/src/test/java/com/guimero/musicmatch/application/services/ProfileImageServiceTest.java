@@ -9,6 +9,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -135,5 +137,44 @@ class ProfileImageServiceTest {
 
     private byte[] pngHeader() {
         return new byte[]{(byte) 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a};
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"../avatar.png", "..\\avatar.png", "/tmp/avatar.png", "C:\\avatar.png",
+            "\\\\server\\avatar.png", "folder/avatar.png", "avatar\u0000.png", "avatar\r\n.png"})
+    void rejectsAlternateSeparatorsAbsolutePathsAndControlsWithoutWriting(String name) throws Exception {
+        assertThrows(ResponseStatusException.class, () -> service.replace(7L,
+                new MockMultipartFile("file", name, "image/png", pngHeader())));
+        verify(userRepository, never()).save(any());
+        try (var files = Files.list(imageDirectory)) { assertEquals(0, files.count()); }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"%2e%2e%2favatar.png", "%252e%252e%255cavatar.png", "..%5cavatar.png"})
+    void encodedNamesAreNeverDecodedIntoDestinations(String name) throws Exception {
+        User user = User.builder().userId(7L).build();
+        when(userRepository.findById(7L)).thenReturn(Optional.of(user));
+        when(userRepository.save(user)).thenReturn(user);
+        service.replace(7L, new MockMultipartFile("file", name, "image/png", pngHeader()));
+        try (var files = Files.list(imageDirectory)) {
+            var stored = files.toList();
+            assertEquals(1, stored.size());
+            assertEquals(true, stored.getFirst().getFileName().toString().matches("[a-f0-9-]{36}\\.png"));
+            assertEquals(imageDirectory.toRealPath(), stored.getFirst().toRealPath().getParent());
+        }
+    }
+
+    @Test
+    void writeFailureDoesNotUpdateProfileOrOverwriteOutsideRoot() throws Exception {
+        User user = User.builder().userId(7L).photo("original").build();
+        when(userRepository.findById(7L)).thenReturn(Optional.of(user));
+        Path notDirectory = imageDirectory.resolve("file");
+        Files.writeString(notDirectory, "sentinel");
+        ReflectionTestUtils.setField(service, "imageDirectory", notDirectory.toString());
+        assertThrows(ResponseStatusException.class, () -> service.replace(7L,
+                new MockMultipartFile("file", "avatar.png", "image/png", pngHeader())));
+        assertEquals("sentinel", Files.readString(notDirectory));
+        assertEquals("original", user.getPhoto());
+        verify(userRepository, never()).save(any());
     }
 }

@@ -84,6 +84,31 @@ class GuimeroMusicMatchApplicationTests {
     }
 
     @Test
+    void queryMetacharactersRemainLiteralJpaValues() {
+        String value = "literal' OR '1'='1 -- " + UUID.randomUUID();
+        User stored = userRepository.saveAndFlush(User.builder().email(value).role(UserRole.USER).active(true).build());
+        long count = userRepository.count();
+        assertEquals(stored.getUserId(), userRepository.findByEmail(value).orElseThrow().getUserId());
+        assertEquals(stored.getUserId(), userRepository.findByEmailIgnoreCase(value.toUpperCase(java.util.Locale.ROOT))
+                .orElseThrow().getUserId());
+        assertTrue(userRepository.findByEmail("' OR 1=1 --").isEmpty());
+        assertFalse(userRepository.existsByEmailIgnoreCase("' OR 1=1 --"));
+        assertEquals(count, userRepository.count());
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"1%27%20OR%201=1--", "9223372036854775808", "1;DROP", "not-a-number"})
+    void malformedResourceIdsCannotReachRepositoryOrExpandAccess(String id) throws Exception {
+        User actor = matchingUser(UserRole.USER, "input-" + UUID.randomUUID());
+        long count = userRepository.count();
+        var response = httpClient.send(HttpRequest.newBuilder(uri("/users/id/" + id))
+                .header("Authorization", "Bearer " + jwtService.getToken(actor)).GET().build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertEquals(400, response.statusCode());
+        assertEquals(count, userRepository.count());
+    }
+
+    @Test
     void openApiUsesMusicMatchBrandingAndKeepsTheBearerContract() throws Exception {
         var response = httpClient.send(HttpRequest.newBuilder(uri("/v3/api-docs")).GET().build(),
                 HttpResponse.BodyHandlers.ofString());

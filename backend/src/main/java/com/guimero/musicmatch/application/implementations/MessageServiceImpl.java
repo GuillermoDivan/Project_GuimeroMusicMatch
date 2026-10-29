@@ -12,6 +12,7 @@ import com.guimero.musicmatch.domain.repositories.MessageRepository;
 import com.guimero.musicmatch.domain.repositories.UserRepository;
 import com.guimero.musicmatch.domain.services.MessageService;
 import com.guimero.musicmatch.application.services.MessageRateLimiter;
+import com.guimero.musicmatch.application.services.ChatParticipants;
 import com.guimero.musicmatch.infrastructure.errors.ChatNotFoundException;
 import com.guimero.musicmatch.infrastructure.errors.UserNotFoundException;
 import lombok.RequiredArgsConstructor;
@@ -49,7 +50,7 @@ public class MessageServiceImpl implements MessageService {
         User author = userRepository.findByEmailIgnoreCase(authorEmail)
                 .orElseThrow(() -> new UserNotFoundException(authorEmail));
 
-        if (!isParticipant(chat, author)) {
+        if (!ChatParticipants.contains(chat, author)) {
             throw new ChatNotFoundException(chatId);
         }
 
@@ -83,7 +84,7 @@ public class MessageServiceImpl implements MessageService {
         Chat chat = activeChat(chatId);
         User user = userRepository.findByEmailIgnoreCase(userEmail)
                 .orElseThrow(() -> new UserNotFoundException(userEmail));
-        if (!isParticipant(chat, user)) {
+        if (!ChatParticipants.contains(chat, user)) {
             throw new ChatNotFoundException(chatId);
         }
 
@@ -104,7 +105,7 @@ public class MessageServiceImpl implements MessageService {
         Chat chat = activeChat(chatId);
         User reader = userRepository.findByEmailIgnoreCase(userEmail)
                 .orElseThrow(() -> new UserNotFoundException(userEmail));
-        if (!isParticipant(chat, reader)) {
+        if (!ChatParticipants.contains(chat, reader)) {
             throw new ChatNotFoundException(chatId);
         }
 
@@ -135,11 +136,6 @@ public class MessageServiceImpl implements MessageService {
         return chatRepository.findById(chatId)
                 .filter(chat -> Boolean.TRUE.equals(chat.getActive()))
                 .orElseThrow(() -> new ChatNotFoundException(chatId));
-    }
-
-    private boolean isParticipant(Chat chat, User user) {
-        return chat.getSender().getUserId().equals(user.getUserId())
-                || chat.getReceiver().getUserId().equals(user.getUserId());
     }
 
     private Pageable withNewestFirst(Pageable pageable) {

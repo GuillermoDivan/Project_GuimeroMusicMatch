@@ -142,6 +142,22 @@ pruebas geográficas reemplazan `navigator.geolocation`: no usan GPS, permisos
 del dispositivo ni ubicación de una persona. No prueban OAuth/SMTP reales,
 persistencia MySQL ni transporte STOMP conectado; éstos no se deducen de un verde.
 
+La resolución vigente, contrastada el **2026-10-28**, usa Vitest y coverage-v8
+**4.1.12** y fast-uri **3.1.9**. Las menciones a Vitest4.1.11 anteriores describen
+la comprobación histórica del2026-10-21. Son parches mínimos: los advisories
+[GHSA-qxg6-89mg-rqv8](https://github.com/advisories/GHSA-qxg6-89mg-rqv8) y
+[GHSA-xp26-3454-mjgp](https://github.com/advisories/GHSA-xp26-3454-mjgp) identifican
+la corrección de mocker4.x en4.1.12; la [release fast-uri3.1.9](https://github.com/fastify/fast-uri/releases/tag/v3.1.9)
+corrige cuatro avisos de parsing/normalización de URI dentro del rango existente
+de AJV. Angular22.2.3, TypeScript6.0.3, Node24.22.0/npm11.11.0 y el override
+Vite8.3.3 se conservan, sin añadir dependencias directas u overrides.
+`npm ci --include=dev --strict-peer-deps`, el árbol completo y
+`npm audit --json --include=dev` contra el registro público se comprobaron tanto
+en el workspace como en una copia nueva sin dependencias ni artefactos previos:
+instalaciones/árboles coherentes y0info/low/moderate/high/critical. Este resultado
+fechado reemplaza el aviso inicial de4moderate, no lo borra ni certifica
+inmunidad permanente; mantener la auditoría completa junto a los gates.
+
 ## 3. MySQL real opt-in, destructivo y propio
 
 Se selecciona por separado. Sólo Windows PowerShell5.1 está comprobado. Requiere

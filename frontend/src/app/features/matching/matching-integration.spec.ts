@@ -2,13 +2,14 @@ import { provideHttpClient, withXhr } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter, Router } from '@angular/router';
-import { Subject } from 'rxjs';
+import { Subject, defer, of } from 'rxjs';
 import { MatchingApiService } from '../../core/api/matching-api.service';
 import { SessionService } from '../../core/auth/session.service';
 import { appEnvironment } from '../../core/config/app-environment';
 import { match, page, user } from '../../core/models/integration-fixtures.spec-helper';
 import { MatchesComponent } from './matches.component';
 import { MatchDetailComponent } from './match-detail.component';
+import { compatibilityLabel } from './compatibility-label';
 
 describe('Matching integración cliente Page/errores', () => {
   let http: HttpTestingController;
@@ -77,7 +78,7 @@ describe('Matching integración cliente Page/errores', () => {
     expect(navigate).not.toHaveBeenCalled();
     component[action](); expect(component['errorMessage']()).toBe(''); http.expectOne(url).flush(null, { status: 204, statusText: 'No Content' });
     expect(navigate).toHaveBeenCalledWith(['/matches']); expect(back).not.toHaveBeenCalled();
-    expect([50, 55, 71, 81, 91].map(score => component['compatibilityLabel'](score))).toHaveLength(5);
+    expect([50, 55, 71, 81, 91].map(score => component['compatibilityLabel'](score))).toEqual(['No desafinan', 'Notas similares', 'Buenos acordes', 'Ritmo perfecto', 'Melodías gemelas']);
   });
   for (const action of ['closeMatch', 'blockMatch'] as const) {
     it.each(['logout-destroy', 'destroy', 'replace'])('F01 prevents late ' + action + ' callbacks after %s', abandonment => {
@@ -98,4 +99,77 @@ describe('Matching integración cliente Page/errores', () => {
       expect(session.session()).toEqual(accountB); expect(navigate).not.toHaveBeenCalled(); expect(back).not.toHaveBeenCalled();
     });
   }
+
+  it('lista y detalle consumen directamente la misma clasificación y muestran sus bordes', () => {
+    const listFixture = TestBed.createComponent(MatchesComponent); listFixture.detectChanges();
+    http.expectOne(`${base}/generatematches/7`).flush([]); list().flush(page([match()]));
+    const detailFixture = TestBed.createComponent(MatchDetailComponent); detailFixture.detectChanges();
+    http.expectOne(`${base}/matches/1`).flush(match());
+    const listComponent = listFixture.componentInstance; const detailComponent = detailFixture.componentInstance;
+    expect(listComponent['compatibilityLabel']).toBe(compatibilityLabel);
+    expect(detailComponent['compatibilityLabel']).toBe(compatibilityLabel);
+    for (const [score, label] of [
+      [54.99, 'No desafinan'], [55, 'Notas similares'], [55.01, 'Notas similares'],
+      [70.99, 'Notas similares'], [71, 'Buenos acordes'], [71.01, 'Buenos acordes'],
+      [80.99, 'Buenos acordes'], [81, 'Ritmo perfecto'], [81.01, 'Ritmo perfecto'],
+      [90.99, 'Ritmo perfecto'], [91, 'Melodías gemelas'], [91.01, 'Melodías gemelas'],
+    ] as const) {
+      const item = { ...match(), compatibilityPercentage: score };
+      listComponent['matches'].set([item]); detailComponent['match'].set(item);
+      listFixture.detectChanges(); detailFixture.detectChanges();
+      expect(listFixture.nativeElement.querySelector('.card-meta span').textContent).toBe(label);
+      expect(detailFixture.nativeElement.querySelector('.hero-copy .eyebrow').textContent).toBe(label);
+    }
+  });
+
+  it.each(['logout', 'destroy', 'replace', 'logout-replace-rotate'])('AR041-01 captura al construir y no suscribe carga inicial tardía tras %s', abandonment => {
+    const fixture = TestBed.createComponent(MatchDetailComponent);
+    const session = TestBed.inject(SessionService);
+    const subscribed = vi.fn();
+    vi.spyOn(TestBed.inject(MatchingApiService), 'getById').mockReturnValue(defer(() => { subscribed(); return of(match()); }));
+    if (abandonment.startsWith('logout')) session.clear();
+    if (abandonment === 'destroy') fixture.destroy();
+    if (abandonment.includes('replace')) session.setSession({ token: 'B', refreshToken: 'rB', userId: 9, role: 'USER' });
+    if (abandonment.endsWith('rotate')) expect(session.rotate({ ...session.session()!, token: 'B-renewed' }, session.generation())).toBe(true);
+    fixture.componentInstance.ngOnInit();
+    expect(subscribed).not.toHaveBeenCalled();
+    expect(fixture.componentInstance['match']()).toBeNull();
+  });
+
+  for (const action of ['closeMatch', 'blockMatch'] as const) {
+    it.each(['logout-replace', 'destroy', 'replace', 'replace-rotate'])('AR041-01 no suscribe nueva acción ' + action + ' de una vista abandonada por %s', abandonment => {
+      const fixture = TestBed.createComponent(MatchDetailComponent); fixture.detectChanges();
+      http.expectOne(`${base}/matches/1`).flush(match());
+      const session = TestBed.inject(SessionService); const subscribed = vi.fn();
+      const api = TestBed.inject(MatchingApiService);
+      vi.spyOn(api, action === 'closeMatch' ? 'close' : 'block').mockReturnValue(defer(() => { subscribed(); return of(undefined); }));
+      vi.spyOn(window, 'confirm').mockReturnValue(true);
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      if (abandonment.startsWith('logout')) session.clear();
+      if (abandonment === 'destroy') fixture.destroy();
+      else session.setSession({ token: 'B', refreshToken: 'rB', userId: 9, role: 'USER' });
+      if (abandonment.endsWith('rotate')) expect(session.rotate({ ...session.session()!, token: 'B-renewed' }, session.generation())).toBe(true);
+      fixture.componentInstance[action]();
+      expect(subscribed).not.toHaveBeenCalled();
+      expect(navigate).not.toHaveBeenCalled();
+    });
+  }
+
+  it('AR041-01 la rotación de credenciales de la sesión vigente no invalida la carga ni la acción pendiente', () => {
+    const session = TestBed.inject(SessionService); const pending = new Subject<ReturnType<typeof match>>();
+    const api = TestBed.inject(MatchingApiService);
+    vi.spyOn(api, 'getById').mockReturnValue(pending);
+    const fixture = TestBed.createComponent(MatchDetailComponent); fixture.detectChanges();
+    expect(pending.observed).toBe(true);
+    expect(session.rotate({ ...session.session()!, token: 'renewed' }, session.generation())).toBe(true);
+    expect(pending.observed).toBe(true); pending.next(match()); pending.complete();
+    expect(fixture.componentInstance['match']()?.matchId).toBe(1);
+    const closing = new Subject<void>(); vi.spyOn(api, 'close').mockReturnValue(closing);
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    fixture.componentInstance['closeMatch'](); expect(closing.observed).toBe(true);
+    expect(session.rotate({ ...session.session()!, token: 'renewed-again' }, session.generation())).toBe(true);
+    expect(closing.observed).toBe(true); closing.next(); closing.complete();
+    expect(navigate).toHaveBeenCalledWith(['/matches']);
+  });
 });

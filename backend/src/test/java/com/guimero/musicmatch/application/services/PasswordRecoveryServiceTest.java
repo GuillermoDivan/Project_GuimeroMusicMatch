@@ -69,7 +69,27 @@ class PasswordRecoveryServiceTest {
         assertNotNull(token.getExpiresAt());
         assertEquals("person@example.com", mailCaptor.getValue().getTo()[0]);
         assertEquals(false, mailText.contains(token.getTokenHash()));
+        var raw = java.util.regex.Pattern.compile("token=([^\\s]+)").matcher(mailText);
+        assertEquals(true, raw.find());
+        assertEquals(hash(raw.group(1)), token.getTokenHash());
+        assertEquals(1, java.time.Duration.between(token.getCreatedAt(), token.getExpiresAt()).toHours());
         verify(tokenRepository).deleteAllByUserAndUsedAtIsNull(user);
+    }
+
+    @Test
+    void storedRecipientCannotInjectHeadersAndNameRemainsBodyText() {
+        User invalid = User.builder().email("a@example.com\r\nBcc: b@example.com").active(true).build();
+        when(userRepository.findByEmailIgnoreCase("lookup@example.com")).thenReturn(Optional.of(invalid));
+        assertThrows(IllegalArgumentException.class, () -> service.request(new PasswordResetRequest("lookup@example.com"), "ip"));
+        verify(tokenRepository, never()).save(any());
+        verify(mailSender, never()).send(any(SimpleMailMessage.class));
+        invalid.setEmail("a@example.com"); invalid.setName("Ana\r\nBcc: body-only@example.com");
+        service.request(new PasswordResetRequest("lookup@example.com"), "ip");
+        var mail = ArgumentCaptor.forClass(SimpleMailMessage.class);
+        verify(mailSender).send(mail.capture());
+        assertEquals(1, mail.getValue().getTo().length);
+        assertEquals(null, mail.getValue().getBcc());
+        assertEquals(true, mail.getValue().getText().contains(invalid.getName()));
     }
 
     @Test

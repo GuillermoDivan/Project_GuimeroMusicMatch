@@ -59,7 +59,19 @@ class AccountReactivationServiceTest {
         assertNotNull(token.getTokenHash());
         assertNotNull(token.getExpiresAt());
         verify(tokenRepository).deleteAllByUserAndUsedAtIsNull(user);
-        verify(mailSender).send(any(SimpleMailMessage.class));
+        var mail = ArgumentCaptor.forClass(SimpleMailMessage.class);
+        verify(mailSender).send(mail.capture());
+        var raw = java.util.regex.Pattern.compile("token=([^\\s]+)").matcher(mail.getValue().getText());
+        assertEquals(true, raw.find());
+        assertEquals(hash(raw.group(1)), token.getTokenHash());
+        assertEquals(24, java.time.Duration.between(token.getCreatedAt(), token.getExpiresAt()).toHours());
+    }
+
+    @Test
+    void rejectsStoredRecipientListBeforeTokenOrMail() {
+        assertThrows(IllegalArgumentException.class, () -> service.issue(user(5L, "a@example.com,b@example.com", false)));
+        verify(tokenRepository, never()).save(any());
+        verify(mailSender, never()).send(any(SimpleMailMessage.class));
     }
 
     @Test

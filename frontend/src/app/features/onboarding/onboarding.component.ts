@@ -1,26 +1,24 @@
 import { Component, DestroyRef, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { withinView } from '../../core/auth/within-view';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
-import { EMPTY, MonoTypeOperatorFunction, defer, finalize, takeUntil } from 'rxjs';
+import { finalize } from 'rxjs';
 import { AuthApiService } from '../../core/auth/auth-api.service';
 import { apiMessage, authErrorMessage } from '../../core/auth/auth-error';
 import { SessionService } from '../../core/auth/session.service';
 import { SessionLifecycleService } from '../../core/auth/session-lifecycle.service';
 import { PreferencesApiService } from '../../core/api/preferences-api.service';
 import { UserApiService } from '../../core/api/user-api.service';
-import {
-  CompatibilityPercentage,
-  Distance,
-  Gender,
-  MatchPreferences,
-  MatchPreferencesRequest,
-  SocialBattery,
-  UserProfile,
-  UserUpdateRequest,
-} from '../../core/models/profile.models';
-import { appEnvironment } from '../../core/config/app-environment';
+import { CompatibilityPercentage } from '../../core/models/compatibility-percentage';
+import { Distance } from '../../core/models/distance';
+import { Gender } from '../../core/models/gender';
+import { MatchPreferences } from '../../core/models/match-preferences';
+import { MatchPreferencesRequest } from '../../core/models/match-preferences-request';
+import { SocialBattery } from '../../core/models/social-battery';
+import { UserProfile } from '../../core/models/user-profile';
+import { UserUpdateRequest } from '../../core/models/user-update-request';
+import { spotifyAuthorizationUrl } from '../../core/auth/spotify-authorization-url';
 import { BrandComponent } from '../../shared/brand/brand.component';
 import { profileImageUrl } from '../../core/models/profile-image';
 import { LocationControlComponent } from '../../shared/location/location-control.component';
@@ -40,8 +38,7 @@ export class OnboardingComponent implements OnInit {
   private readonly userApi = inject(UserApiService);
   private readonly preferencesApi = inject(PreferencesApiService);
   private readonly session = inject(SessionService);
-  private readonly viewGeneration = this.session.generation();
-  private readonly destroyRef = inject(DestroyRef);
+  private readonly withinView = withinView(this.session, inject(DestroyRef));
   private readonly lifecycle = inject(SessionLifecycleService);
   private readonly router = inject(Router);
 
@@ -99,11 +96,12 @@ export class OnboardingComponent implements OnInit {
       .pipe(this.withinView(), finalize(() => this.linking.set(false)))
       .subscribe({
         next: ({ authorizationPath }) => {
-          if (!authorizationPath.startsWith('/') || authorizationPath.startsWith('//')) {
+          const url = spotifyAuthorizationUrl(authorizationPath);
+          if (!url) {
             this.errorMessage.set('El servidor devolvió una ruta de Spotify no válida.');
             return;
           }
-          window.location.assign(`${appEnvironment.apiBaseUrl}${authorizationPath}`);
+          window.location.assign(url);
         },
         error: (error: unknown) => this.errorMessage.set(authErrorMessage(error, 'link')),
       });
@@ -210,9 +208,7 @@ export class OnboardingComponent implements OnInit {
     this.lifecycle.logout();
   }
 
-  protected imageUrl(photo: string | null): string {
-    return profileImageUrl(photo);
-  }
+  protected readonly imageUrl = profileImageUrl;
 
   private load(userId: number): void {
     this.userApi.getById(userId).pipe(this.withinView()).subscribe({
@@ -295,9 +291,4 @@ export class OnboardingComponent implements OnInit {
     return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
   }
 
-  private withinView<T>(): MonoTypeOperatorFunction<T> {
-    return source => defer(() => this.destroyRef.destroyed || this.viewGeneration !== this.session.generation()
-      ? EMPTY
-      : source.pipe(takeUntil(this.session.invalidated), takeUntilDestroyed(this.destroyRef)));
-  }
 }

@@ -1,7 +1,7 @@
 package com.guimero.musicmatch.application.validations;
 
 import com.guimero.musicmatch.domain.dtos.AuthResponse;
-import com.guimero.musicmatch.domain.dtos.LoginDTO;
+import com.guimero.musicmatch.domain.dtos.LoginRequestDto;
 import com.guimero.musicmatch.domain.dtos.RegistrationResponse;
 import com.guimero.musicmatch.domain.dtos.user.UserCreateDto;
 import com.guimero.musicmatch.domain.entities.User;
@@ -33,7 +33,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final Map<String, RefreshTokenState> activeRefreshTokens = new ConcurrentHashMap<>();
 
-    public AuthResponse login(LoginDTO data, String clientKey) {
+    public AuthResponse login(LoginRequestDto data, String clientKey) {
         authRateLimiter.check("login", clientKey);
         String email = normalizeEmail(data.email());
         authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(email, data.password()));
@@ -128,5 +128,4 @@ public class AuthService {
         return email.trim().toLowerCase(java.util.Locale.ROOT);
     }
 
-    private record RefreshTokenState(Long userId, Instant expiresAt) { }
 }

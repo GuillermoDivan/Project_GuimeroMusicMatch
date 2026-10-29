@@ -196,17 +196,4 @@ public class DemoDataInitializer implements ApplicationRunner {
         }
     }
 
-    private record DemoUser(
-            String email,
-            String name,
-            String spotifyId,
-            Gender gender,
-            LocalDate birthdate,
-            String description,
-            String currentSong,
-            SocialBattery socialBattery,
-            List<String> artists,
-            List<String> genres
-    ) {
-    }
 }

@@ -1,6 +1,9 @@
 package com.guimero.musicmatch.infrastructure.controllers;
 
-import com.guimero.musicmatch.application.services.*;
+import com.guimero.musicmatch.application.services.LocationCleanup;
+import com.guimero.musicmatch.application.services.LocationInput;
+import com.guimero.musicmatch.application.services.LocationResult;
+import com.guimero.musicmatch.application.services.LocationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.*;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -33,7 +36,7 @@ public class LocationController {
         locations.delete(userId);
         return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
     }
-    private ResponseEntity<?> respond(LocationService.Result result) {
+    private ResponseEntity<?> respond(LocationResult result) {
         if (result.conflict()) return error(412, "LOCATION_REVISION_CONFLICT");
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).eTag(result.etag()).body(result.status());
     }

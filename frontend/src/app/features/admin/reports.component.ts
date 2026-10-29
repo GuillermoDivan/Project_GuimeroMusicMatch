@@ -3,8 +3,11 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Subscription } from 'rxjs';
-import { AdminApiService, ReportPage } from '../../core/api/admin-api.service';
-import { MessagePage, ModerationStatus, ReportedMessage } from '../../core/models/matching.models';
+import { AdminApiService } from '../../core/api/admin-api.service';
+import { ReportPage } from '../../core/models/report-page';
+import { MessagePage } from '../../core/models/message-page';
+import { ModerationStatus } from '../../core/models/moderation-status';
+import { ReportedMessage } from '../../core/models/reported-message';
 import { BrandComponent } from '../../shared/brand/brand.component';
 import { SessionLifecycleService } from '../../core/auth/session-lifecycle.service';
 

@@ -102,6 +102,12 @@ describe('ProfileComponent preferencias/blocked/imagen/sesión', () => {
     component['deactivate'](); const remove = http.expectOne(`${base}/users/id/7`); expect(remove.request.method).toBe('DELETE'); remove.flush(null);
     expect(TestBed.inject(SessionService).isAuthenticated()).toBe(false);
   });
+  it.each(['//evil.test', '/\\evil.test', '/oauth2/authorization/spotify?x=%0d%0aHeader:yes', 'javascript:alert(1)'])('rechaza destino manipulado en perfil %s', authorizationPath => {
+    const fixture = open();
+    fixture.componentInstance['linkSpotify']();
+    http.expectOne(`${base}/users/spotify/link`).flush({ authorizationPath });
+    expect(fixture.componentInstance['errorMessage']()).toContain('no válida');
+  });
   for (const action of ['deactivate', 'linkSpotify'] as const) {
     it.each(['logout-destroy', 'destroy', 'replace'])('ARI034-01 %s abandons profile before late ' + action, abandonment => {
       const fixture = open(); const component = fixture.componentInstance;

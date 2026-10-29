@@ -10,7 +10,8 @@ import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { AuthApiService } from '../../../core/auth/auth-api.service';
 import { authErrorMessage } from '../../../core/auth/auth-error';
-import { Gender, RegisterRequest } from '../../../core/models/auth.models';
+import { Gender } from '../../../core/models/gender';
+import { RegisterRequest } from '../../../core/models/register-request';
 import { AuthShellComponent } from '../../../shared/auth-shell/auth-shell.component';
 
 const DEFAULT_AVATAR = '/default-avatar.svg';

@@ -7,7 +7,8 @@ import { signal } from '@angular/core';
 import { ChatRealtimeService } from '../../core/api/chat-realtime.service';
 import { SessionService } from '../../core/auth/session.service';
 import { appEnvironment } from '../../core/config/app-environment';
-import { ChatMessage, MessagePage } from '../../core/models/matching.models';
+import { ChatMessage } from '../../core/models/chat-message';
+import { MessagePage } from '../../core/models/message-page';
 import { chat, history, message } from '../../core/models/integration-fixtures.spec-helper';
 import { ChatComponent } from './chat.component';
 

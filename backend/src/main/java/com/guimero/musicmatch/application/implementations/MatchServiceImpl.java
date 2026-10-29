@@ -1,5 +1,7 @@
 package com.guimero.musicmatch.application.implementations;
 
+import com.guimero.musicmatch.application.validations.ResourceIds;
+
 import com.guimero.musicmatch.domain.dtos.chat.ChatCreateDto;
 import com.guimero.musicmatch.domain.dtos.mappers.MatchMapper;
 import com.guimero.musicmatch.domain.dtos.match.MatchCreateDto;
@@ -32,7 +34,7 @@ public class MatchServiceImpl implements MatchService {
     @Transactional(readOnly = true)
     @Override
     public MatchReadDto findMatchById(Long id) throws MatchNotFoundException {
-        this.validId(id, "match");
+        ResourceIds.requirePositive(id, "match");
 
         Optional<Match> optionalMatch = this.matchRepository.findById(id);
 
@@ -52,7 +54,7 @@ public class MatchServiceImpl implements MatchService {
     @Transactional(readOnly = true)
     @Override
     public Page<MatchReadDto> findAllMatchesByUserId(Long userId, Pageable paging) {
-        this.validId(userId, "usuario");
+        ResourceIds.requirePositive(userId, "usuario");
 
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new UserNotFoundException(userId));
@@ -107,7 +109,7 @@ public class MatchServiceImpl implements MatchService {
     @Transactional
     @Override
     public void deleteMatch(Long id) {
-        this.validId(id, "match");
+        ResourceIds.requirePositive(id, "match");
 
         Optional<Match> optionalMatch = this.matchRepository.findById(id);
 
@@ -130,13 +132,4 @@ public class MatchServiceImpl implements MatchService {
         matchRepository.save(match);
     }
 
-    private void validId(Long id, String subject){
-        if(id == null){
-            throw new IdNotNullException(subject);
-        }
-
-        if(id < 1){
-            throw new IdLessThanOneException(subject);
-        }
-    }
 }

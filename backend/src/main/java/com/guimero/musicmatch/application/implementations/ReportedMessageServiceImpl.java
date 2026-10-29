@@ -1,5 +1,7 @@
 package com.guimero.musicmatch.application.implementations;
 
+import com.guimero.musicmatch.application.services.ChatParticipants;
+
 import com.guimero.musicmatch.domain.dtos.mappers.ReportedMessageMapper;
 import com.guimero.musicmatch.domain.dtos.reportedmessage.ReportedMessageCreateDto;
 import com.guimero.musicmatch.domain.dtos.reportedmessage.ReportedMessageReadDto;
@@ -46,7 +48,7 @@ public class ReportedMessageServiceImpl implements ReportedMessageService {
         Chat chat = message.getChat();
         User reporter = userRepository.findByEmailIgnoreCase(reporterEmail)
                 .orElseThrow(() -> new UserNotFoundException(reporterEmail));
-        if (!isParticipant(chat, reporter)) {
+        if (!ChatParticipants.contains(chat, reporter)) {
             throw new ChatNotFoundException(chat.getChatId());
         }
 
@@ -81,8 +83,4 @@ public class ReportedMessageServiceImpl implements ReportedMessageService {
         return reportedMessageMapper.convertReportedToRead(reportedMessageRepository.save(report));
     }
 
-    private boolean isParticipant(Chat chat, User user) {
-        return chat.getSender().getUserId().equals(user.getUserId())
-                || chat.getReceiver().getUserId().equals(user.getUserId());
-    }
 }

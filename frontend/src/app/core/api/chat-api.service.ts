@@ -2,7 +2,8 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { appEnvironment } from '../config/app-environment';
-import { ChatSummary, MessagePage } from '../models/matching.models';
+import { ChatSummary } from '../models/chat-summary';
+import { MessagePage } from '../models/message-page';
 
 @Injectable({ providedIn: 'root' })
 export class ChatApiService {

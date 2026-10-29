@@ -7,9 +7,11 @@ import { MatchingApiService } from '../../core/api/matching-api.service';
 import { SessionService } from '../../core/auth/session.service';
 import { profileImageUrl } from '../../core/models/profile-image';
 import { apiMessage } from '../../core/auth/auth-error';
-import { MatchItem, PageResponse } from '../../core/models/matching.models';
-import { UserProfile } from '../../core/models/profile.models';
+import { MatchItem } from '../../core/models/match-item';
+import { PageResponse } from '../../core/models/page-response';
+import { UserProfile } from '../../core/models/user-profile';
 import { BrandComponent } from '../../shared/brand/brand.component';
+import { compatibilityLabel } from './compatibility-label';
 
 @Component({
   selector: 'app-matches',
@@ -86,17 +88,9 @@ export class MatchesComponent implements OnInit {
     return match.user1.userId === this.session.userId() ? match.user2 : match.user1;
   }
 
-  protected imageUrl(photo: string | null): string {
-    return profileImageUrl(photo);
-  }
+  protected readonly imageUrl = profileImageUrl;
 
-  protected compatibilityLabel(score: number): string {
-    if (score >= 91) return 'Melodías gemelas';
-    if (score >= 81) return 'Ritmo perfecto';
-    if (score >= 71) return 'Buenos acordes';
-    if (score >= 55) return 'Notas similares';
-    return 'No desafinan';
-  }
+  protected readonly compatibilityLabel = compatibilityLabel;
 
   private loadList(userId: number, index: number, version: number): void {
     this.requestedIndex.set(index);

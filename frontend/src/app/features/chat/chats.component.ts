@@ -3,7 +3,7 @@ import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { ChatApiService } from '../../core/api/chat-api.service';
 import { SessionService } from '../../core/auth/session.service';
-import { ChatSummary } from '../../core/models/matching.models';
+import { ChatSummary } from '../../core/models/chat-summary';
 import { BrandComponent } from '../../shared/brand/brand.component';
 
 @Component({

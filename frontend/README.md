@@ -4,7 +4,7 @@
 
 Angular 22.2.3 frontend with TypeScript 6.0.3, RxJS and STOMP client. The user interface is in Spanish. Use Node.js 24.22.0 LTS (`.nvmrc`) and npm 11.11.0; installation enforces the declared engines.
 
-Run `npm ci`, `npm start` and `npm run build` from this directory. Frontend: `http://localhost:4200`; backend: `http://localhost:8080`. Tests: `npm test` (Vitest 4.1.11) and `npm run e2e` (Playwright with simulated APIs, without Spotify/SMTP/MySQL). Install the test browser when needed with `npx playwright install chromium`.
+Run `npm ci`, `npm start` and `npm run build` from this directory. Frontend: `http://localhost:4200`; backend: `http://localhost:8080`. Tests: `npm test` (Vitest 4.1.12) and `npm run e2e` (Playwright with simulated APIs, without Spotify/SMTP/MySQL). Install the test browser when needed with `npx playwright install chromium`.
 
 Playwright always starts its own frontend and does not reuse an existing server. If port 4200 is occupied, set `MUSICMATCH_E2E_PORT` to a free local port for the current shell before running E2E.
 
@@ -37,7 +37,7 @@ npm start
 
 La aplicación queda disponible en `http://localhost:4200`. La compilación se genera con `npm run build`.
 
-La [guía canónica por niveles](../docs/local-verification.md) incluye `npm test -- --coverage` (Vitest 4.1.11, mínimos80 explícitos), `npm run build` con budgets existentes y `npm run e2e` (Playwright headless con API/WS simulados, sin Spotify/SMTP/MySQL). Si hace falta instalar Chromium para las pruebas, ejecutar `npx playwright install chromium`. Si falta npm.cmd, la guía usa el entrypoint oficial npm con el Node seleccionado; el servidor hijo E2E usa ese mismo Node y la CLI Angular instalada.
+La [guía canónica por niveles](../docs/local-verification.md) incluye `npm test -- --coverage` (Vitest 4.1.12, mínimos80 explícitos), `npm run build` con budgets existentes y `npm run e2e` (Playwright headless con API/WS simulados, sin Spotify/SMTP/MySQL). Si hace falta instalar Chromium para las pruebas, ejecutar `npx playwright install chromium`. Si falta npm.cmd, la guía usa el entrypoint oficial npm con el Node seleccionado; el servidor hijo E2E usa ese mismo Node y la CLI Angular instalada.
 
 Playwright siempre inicia su propio frontend y no reutiliza servidores existentes. Si el puerto 4200 está ocupado, definir `MUSICMATCH_E2E_PORT` con un puerto local libre en la consola actual antes de ejecutar E2E.
 

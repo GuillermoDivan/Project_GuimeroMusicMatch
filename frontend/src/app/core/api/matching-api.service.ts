@@ -2,7 +2,8 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { appEnvironment } from '../config/app-environment';
-import { MatchItem, PageResponse } from '../models/matching.models';
+import { MatchItem } from '../models/match-item';
+import { PageResponse } from '../models/page-response';
 
 @Injectable({ providedIn: 'root' })
 export class MatchingApiService {

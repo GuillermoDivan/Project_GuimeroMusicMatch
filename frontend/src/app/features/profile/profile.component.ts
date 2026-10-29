@@ -1,6 +1,5 @@
 import { Component, DestroyRef, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { EMPTY, MonoTypeOperatorFunction, defer, takeUntil } from 'rxjs';
+import { withinView } from '../../core/auth/within-view';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthApiService } from '../../core/auth/auth-api.service';
@@ -8,13 +7,11 @@ import { SessionService } from '../../core/auth/session.service';
 import { SessionLifecycleService } from '../../core/auth/session-lifecycle.service';
 import { PreferencesApiService } from '../../core/api/preferences-api.service';
 import { UserApiService } from '../../core/api/user-api.service';
-import { appEnvironment } from '../../core/config/app-environment';
-import {
-  MatchPreferences,
-  MatchPreferencesRequest,
-  UserProfile,
-  UserUpdateRequest,
-} from '../../core/models/profile.models';
+import { spotifyAuthorizationUrl } from '../../core/auth/spotify-authorization-url';
+import { MatchPreferences } from '../../core/models/match-preferences';
+import { MatchPreferencesRequest } from '../../core/models/match-preferences-request';
+import { UserProfile } from '../../core/models/user-profile';
+import { UserUpdateRequest } from '../../core/models/user-update-request';
 import { BrandComponent } from '../../shared/brand/brand.component';
 import { profileImageUrl } from '../../core/models/profile-image';
 import { LocationControlComponent } from '../../shared/location/location-control.component';
@@ -31,8 +28,7 @@ export class ProfileComponent implements OnInit {
   private readonly preferencesApi = inject(PreferencesApiService);
   private readonly authApi = inject(AuthApiService);
   private readonly session = inject(SessionService);
-  private readonly viewGeneration = this.session.generation();
-  private readonly destroyRef = inject(DestroyRef);
+  private readonly withinView = withinView(this.session, inject(DestroyRef));
   private readonly lifecycle = inject(SessionLifecycleService);
   private readonly router = inject(Router);
   protected readonly profile = signal<UserProfile | null>(null);
@@ -188,8 +184,11 @@ export class ProfileComponent implements OnInit {
       .linkSpotify()
       .pipe(this.withinView())
       .subscribe({
-        next: ({ authorizationPath }) =>
-          window.location.assign(`${appEnvironment.apiBaseUrl}${authorizationPath}`),
+        next: ({ authorizationPath }) => {
+          const url = spotifyAuthorizationUrl(authorizationPath);
+          if (url) window.location.assign(url);
+          else this.errorMessage.set('El servidor devolvió una ruta de Spotify no válida.');
+        },
         error: () => this.errorMessage.set('No pudimos iniciar la vinculación con Spotify.'),
       });
   }
@@ -226,9 +225,7 @@ export class ProfileComponent implements OnInit {
     this.lifecycle.logout();
   }
 
-  protected imageUrl(photo: string | null): string {
-    return profileImageUrl(photo);
-  }
+  protected readonly imageUrl = profileImageUrl;
 
   protected loadBlocked(): void {
     const userId = this.session.userId();
@@ -240,9 +237,4 @@ export class ProfileComponent implements OnInit {
       .subscribe({ next: (users) => { this.blocked.set(users); this.blockedState.set('exists'); }, error: () => this.blockedState.set('error') });
   }
 
-  private withinView<T>(): MonoTypeOperatorFunction<T> {
-    return source => defer(() => this.destroyRef.destroyed || this.viewGeneration !== this.session.generation()
-      ? EMPTY
-      : source.pipe(takeUntil(this.session.invalidated), takeUntilDestroyed(this.destroyRef)));
-  }
 }

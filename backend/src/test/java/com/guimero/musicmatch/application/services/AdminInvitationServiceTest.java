@@ -71,12 +71,27 @@ class AdminInvitationServiceTest {
         assertEquals(admin, invitation.getInvitedBy());
         assertNotNull(invitation.getTokenHash());
         assertNotNull(invitation.getExpiresAt());
+        assertEquals(24, java.time.Duration.between(invitation.getCreatedAt(), invitation.getExpiresAt()).toHours());
         verify(invitationRepository).deleteAllByInvitedEmailIgnoreCaseAndUsedAtIsNull("new-admin@example.com");
         verify(mailSender).send(any(SimpleMailMessage.class));
         var order = inOrder(invitationRepository, mailSender);
         order.verify(invitationRepository).deleteAllByInvitedEmailIgnoreCaseAndUsedAtIsNull("new-admin@example.com");
         order.verify(invitationRepository).saveAndFlush(any(AdminInvitation.class));
         order.verify(mailSender).send(any(SimpleMailMessage.class));
+        var mail = ArgumentCaptor.forClass(SimpleMailMessage.class);
+        verify(mailSender).send(mail.capture());
+        var raw = java.util.regex.Pattern.compile("token=([^\\s]+)").matcher(mail.getValue().getText());
+        assertEquals(true, raw.find());
+        assertEquals(hash(raw.group(1)), invitation.getTokenHash());
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"a@example.com\r\nBcc: b@example.com", "a@example.com,b@example.com", "a@example.com;b@example.com"})
+    void rejectsHeaderOrRecipientInjectionBeforePersistenceAndTransport(String email) {
+        assertThrows(IllegalArgumentException.class, () -> service.invite(new AdminInvitationRequest(email), "admin@example.com", "ip"));
+        verify(invitationRepository, never()).saveAndFlush(any());
+        verify(mailSender, never()).send(any(SimpleMailMessage.class));
+        org.mockito.Mockito.verifyNoInteractions(userRepository);
     }
 
     @Test

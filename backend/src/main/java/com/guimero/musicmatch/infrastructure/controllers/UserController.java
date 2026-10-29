@@ -7,7 +7,7 @@ import com.guimero.musicmatch.application.validations.AuthService;
 import com.guimero.musicmatch.domain.dtos.ArtistDto;
 import com.guimero.musicmatch.domain.dtos.AuthResponse;
 import com.guimero.musicmatch.domain.dtos.GenreDto;
-import com.guimero.musicmatch.domain.dtos.LoginDTO;
+import com.guimero.musicmatch.domain.dtos.LoginRequestDto;
 import com.guimero.musicmatch.domain.dtos.RegistrationResponse;
 import com.guimero.musicmatch.domain.dtos.RefreshTokenRequest;
 import com.guimero.musicmatch.domain.dtos.SpotifyLinkResponse;
@@ -58,7 +58,7 @@ public class UserController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<AuthResponse> loginUser(@RequestBody @Valid LoginDTO data, HttpServletRequest request){
+    public ResponseEntity<AuthResponse> loginUser(@RequestBody @Valid LoginRequestDto data, HttpServletRequest request){
         return ResponseEntity.ok(authService.login(data, requestKey(request)));
     }
 

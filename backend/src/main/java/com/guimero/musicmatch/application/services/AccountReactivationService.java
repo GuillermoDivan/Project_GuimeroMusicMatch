@@ -15,11 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import lombok.extern.slf4j.Slf4j;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
-import java.util.HexFormat;
 import java.util.UUID;
 
 @Service
@@ -49,6 +45,7 @@ public class AccountReactivationService {
 
     @Transactional
     public void issue(User user) {
+        String recipient = MailRecipient.requireSingle(user.getEmail());
         tokenRepository.deleteAllByUserAndUsedAtIsNull(user);
 
         String rawToken = UUID.randomUUID().toString() + UUID.randomUUID();
@@ -61,7 +58,7 @@ public class AccountReactivationService {
 
         SimpleMailMessage email = new SimpleMailMessage();
         email.setFrom(sender);
-        email.setTo(user.getEmail());
+        email.setTo(recipient);
         email.setSubject("Solicitud de reactivación de tu cuenta de MusicMatch");
         email.setText(buildBody(user, reactivationUrl + "?token=" + rawToken));
         try {
@@ -103,12 +100,6 @@ public class AccountReactivationService {
     }
 
     private String hash(String rawToken) {
-        try {
-            byte[] digest = MessageDigest.getInstance("SHA-256")
-                    .digest(rawToken.getBytes(StandardCharsets.UTF_8));
-            return HexFormat.of().formatHex(digest);
-        } catch (NoSuchAlgorithmException exception) {
-            throw new IllegalStateException("No se pudo preparar el token de reactivación.", exception);
-        }
+        return TokenDigest.sha256(rawToken, "No se pudo preparar el token de reactivación.");
     }
 }

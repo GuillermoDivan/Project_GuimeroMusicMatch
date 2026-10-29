@@ -32,8 +32,8 @@ class MatchAlgorithmServiceImplTest {
         var preference = new com.guimero.musicmatch.domain.entities.MatchPreferences();
         preference.setDistance(com.guimero.musicmatch.domain.entities.enums.Distance.CERCA);
         when(preferences.findByUserId(1L)).thenReturn(java.util.Optional.of(preference));
-        when(locations.get(1L)).thenReturn(new com.guimero.musicmatch.application.services.LocationService.Result(
-            new com.guimero.musicmatch.application.services.LocationService.Status(true, null, null), "tag", false));
+        when(locations.get(1L)).thenReturn(new com.guimero.musicmatch.application.services.LocationResult(
+            new com.guimero.musicmatch.application.services.LocationStatus(true, null, null), "tag", false));
         when(userRepository.generateAlgorithm(1L)).thenReturn(Collections.singletonList(candidate));
         when(matchService.existsBetween(1L, 2L)).thenReturn(true);
 
@@ -48,8 +48,8 @@ class MatchAlgorithmServiceImplTest {
         when(preferences.findByUserId(1L)).thenReturn(java.util.Optional.of(preference));
         org.junit.jupiter.api.Assertions.assertThrows(com.guimero.musicmatch.infrastructure.errors.GeographyRequiredException.class,()->service.generateAlgorithm(1L));
         preference.setDistance(com.guimero.musicmatch.domain.entities.enums.Distance.CERCA);
-        when(locations.get(1L)).thenReturn(new com.guimero.musicmatch.application.services.LocationService.Result(
-            new com.guimero.musicmatch.application.services.LocationService.Status(false,null,null),"tag",false));
+        when(locations.get(1L)).thenReturn(new com.guimero.musicmatch.application.services.LocationResult(
+            new com.guimero.musicmatch.application.services.LocationStatus(false,null,null),"tag",false));
         var noPoint=org.junit.jupiter.api.Assertions.assertThrows(com.guimero.musicmatch.infrastructure.errors.GeographyRequiredException.class,()->service.generateAlgorithm(1L));
         org.junit.jupiter.api.Assertions.assertEquals("LOCATION_REQUIRED",noPoint.code());
         verify(userRepository,never()).generateAlgorithm(anyLong());verifyNoInteractions(pairs);

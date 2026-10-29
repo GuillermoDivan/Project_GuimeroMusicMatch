@@ -17,10 +17,12 @@ import { ChatRealtimeService } from '../../core/api/chat-realtime.service';
 import { MatchingApiService } from '../../core/api/matching-api.service';
 import { SessionService } from '../../core/auth/session.service';
 import { profileImageUrl } from '../../core/models/profile-image';
-import { ChatMessage, ChatSummary, MessagePage } from '../../core/models/matching.models';
+import { ChatMessage } from '../../core/models/chat-message';
+import { ChatSummary } from '../../core/models/chat-summary';
+import { MessagePage } from '../../core/models/message-page';
+import { DisplayMessage } from './display-message';
 import { BrandComponent } from '../../shared/brand/brand.component';
 
-type DisplayMessage = ChatMessage & { pending?: boolean; failed?: boolean; afterId?: number };
 
 @Component({
   selector: 'app-chat',
@@ -211,9 +213,7 @@ export class ChatComponent implements OnInit, OnDestroy {
     if (message.deliveryStatus === 'DELIVERED') return 'entregado';
     return 'enviado';
   }
-  protected imageUrl(photo: string | null): string {
-    return profileImageUrl(photo);
-  }
+  protected readonly imageUrl = profileImageUrl;
 
   private receive(message: ChatMessage): void {
     if (!this.active || message.chatId !== this.chatId) return;

@@ -1,7 +1,8 @@
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { takeUntil } from 'rxjs';
-import { LocationApiService, LocationStatus } from '../../core/api/location-api.service';
+import { LocationApiService } from '../../core/api/location-api.service';
+import { LocationStatus } from '../../core/models/location-status';
 import { GeolocationService } from '../../core/api/geolocation.service';
 import { SessionService } from '../../core/auth/session.service';
 

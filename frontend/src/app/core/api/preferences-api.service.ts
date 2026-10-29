@@ -2,7 +2,8 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { appEnvironment } from '../config/app-environment';
-import { MatchPreferences, MatchPreferencesRequest } from '../models/profile.models';
+import { MatchPreferences } from '../models/match-preferences';
+import { MatchPreferencesRequest } from '../models/match-preferences-request';
 
 @Injectable({ providedIn: 'root' })
 export class PreferencesApiService {

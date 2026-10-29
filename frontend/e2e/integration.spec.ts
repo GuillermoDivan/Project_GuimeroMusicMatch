@@ -344,6 +344,8 @@ test('más20chats y más30mensajes: STOMP totalmente simulado, delivered finito,
   let socket: WebSocketRoute; let topicId = ''; let historyId = '';
   let olderRequest: import('@playwright/test').Route | undefined; let olderRequests = 0;
   const rows = Array.from({ length: 31 }, (_, i) => message(i + 1));
+  const hostileText = '<img data-muma041 src=x onerror="window.muma041Executed=true"> Música & \'comillas\' 🎵';
+  rows[30] = { ...rows[30], content: hostileText };
   await page.route('**/chats/users/7?*', route => {
     const number = Number(new URL(route.request().url()).searchParams.get('page'));
     const chats = number ? [{ ...chat(21), unreadCount: reads ? 0 : 1 }] : Array.from({ length: 20 }, (_, i) => chat(i + 1));
@@ -394,6 +396,9 @@ test('más20chats y más30mensajes: STOMP totalmente simulado, delivered finito,
   await page.getByRole('button', { name: 'Anteriores' }).click(); await expect(page.locator('.chat-row')).toHaveCount(20);
   await page.goto('/chats/10'); await expect(page.getByText('Chat conectado', { exact: true })).toBeVisible();
   await expect.poll(() => page.locator('article.message').count()).toBeGreaterThanOrEqual(30);
+  await expect(page.locator('article.message').filter({ hasText: hostileText })).toHaveCount(1);
+  await expect(page.locator('[data-muma041]')).toHaveCount(0);
+  expect(await page.evaluate(() => (window as unknown as Record<string, unknown>)['muma041Executed'])).toBeUndefined();
   await page.locator('.history').evaluate(panel => { panel.scrollTop = 0; });
   await expect.poll(() => !!olderRequest).toBe(true);
   const recoveryConnect = connects + 1; socket.close({ code: 1012, reason: 'recovery0 with REST1 pending' });
@@ -417,4 +422,33 @@ test('más20chats y más30mensajes: STOMP totalmente simulado, delivered finito,
   await page.goto('/chats'); await page.getByRole('button', { name: 'Siguientes' }).click(); await expect(page.locator('.unread')).toHaveCount(0);
   await page.goto('/chats/10'); await expect(page.getByText('Chat conectado', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Bloquear', exact: true }).click(); await expect(page).toHaveURL(/matches$/);
+});
+
+test('MC041 contenido de perfil y error reflejado permanece texto; URL ejecutable no se activa en USER', async ({ page }) => {
+  await session(page);
+  const text = '<img data-muma041 src=x onerror="window.muma041Executed=true"> Ana & \'Música\' 🎵';
+  await json(page, '**/matches/21', { ...match(21), user2: { ...user(8), name: text, description: text, photo: 'javascript:window.muma041Executed=true' } });
+  await page.goto('/matches/21');
+  await expect(page.getByRole('heading', { name: text })).toBeVisible();
+  await expect(page.locator('[data-muma041]')).toHaveCount(0);
+  await expect(page.locator('.hero-photo img')).not.toHaveAttribute('src', /^javascript:/i);
+  expect(await page.evaluate(() => (window as unknown as Record<string, unknown>)['muma041Executed'])).toBeUndefined();
+  await json(page, '**/users/id/7', user());
+  await json(page, '**/preferences/id/7', { message: text }, 500);
+  await page.goto('/onboarding');
+  await expect(page.getByRole('alert')).toHaveText(text);
+  await expect(page.locator('[data-muma041]')).toHaveCount(0);
+});
+
+test('MC041 reportes e historial ADMIN no interpretan HTML almacenado simulado ni doble escape', async ({ page }) => {
+  await session(page, 'ADMIN');
+  const text = '<svg data-muma041 onload="window.muma041Executed=true"></svg> Texto & \'🎵\'';
+  await json(page, '**/admin/reported-messages?*', { ...paged([{ reportedMessageId: 1, date: '2026-10-28T00:00:00', reason: text, reviewed: false, chat: chat(), messageId: 1, reporterId: 7, messageContent: text, status: 'PENDING' }]), first: true, last: true });
+  await json(page, '**/admin/chats/10/messages?*', history([{ ...message(), content: text }], 0, 1));
+  await page.goto('/admin/reports');
+  await expect(page.locator('.report')).toContainText(text);
+  await page.getByRole('button', { name: 'Ver historial' }).click();
+  await expect(page.locator('.audit-message')).toContainText(text);
+  await expect(page.locator('[data-muma041]')).toHaveCount(0);
+  expect(await page.evaluate(() => (window as unknown as Record<string, unknown>)['muma041Executed'])).toBeUndefined();
 });

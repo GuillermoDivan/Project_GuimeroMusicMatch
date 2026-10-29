@@ -21,11 +21,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
-import java.util.HexFormat;
 import java.util.Locale;
 import java.util.UUID;
 
@@ -50,7 +46,7 @@ public class AdminInvitationService {
     @Transactional
     public void invite(AdminInvitationRequest request, String adminEmail, String clientKey) {
         authRateLimiter.check("admin-invite", clientKey);
-        String email = normalize(request.email());
+        String email = MailRecipient.requireSingle(normalize(request.email()));
         User admin = userRepository.findByEmailIgnoreCase(adminEmail)
                 .filter(user -> user.getRole() == UserRole.ADMIN)
                 .orElseThrow(() -> new UserNotFoundException(adminEmail));
@@ -121,11 +117,6 @@ public class AdminInvitationService {
     }
 
     private String hash(String value) {
-        try {
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
-                    .digest(value.getBytes(StandardCharsets.UTF_8)));
-        } catch (NoSuchAlgorithmException exception) {
-            throw new IllegalStateException("No se pudo preparar la invitación administrativa.", exception);
-        }
+        return TokenDigest.sha256(value, "No se pudo preparar la invitación administrativa.");
     }
 }

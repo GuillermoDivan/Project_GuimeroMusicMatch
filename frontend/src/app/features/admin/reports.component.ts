@@ -3,13 +3,13 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Subscription } from 'rxjs';
-import { AdminApiService } from '../../core/api/admin-api.service';
+import { AdminApiService } from '../../core/api/admin/admin-api.service';
 import { ReportPage } from '../../core/models/report-page';
 import { MessagePage } from '../../core/models/message-page';
 import { ModerationStatus } from '../../core/models/moderation-status';
 import { ReportedMessage } from '../../core/models/reported-message';
 import { BrandComponent } from '../../shared/brand/brand.component';
-import { SessionLifecycleService } from '../../core/auth/session-lifecycle.service';
+import { SessionLifecycleService } from '../../core/auth/session/session-lifecycle.service';
 
 @Component({
   selector: 'app-admin-reports',
@@ -42,6 +42,12 @@ export class AdminReportsComponent implements OnInit {
     'DISMISSED',
     'ACTIONED',
   ];
+  protected readonly statusLabels: Record<ModerationStatus, string> = {
+    PENDING: 'Pendiente',
+    IN_REVIEW: 'En revisión',
+    DISMISSED: 'Descartado',
+    ACTIONED: 'Con medidas tomadas',
+  };
   protected inviteEmail = '';
   protected readonly inviteNotice = signal('');
 

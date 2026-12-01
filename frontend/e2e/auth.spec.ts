@@ -102,6 +102,6 @@ test('acepta una invitación administrativa simulada', async ({ page }) => {
   await page.getByLabel('Nombre').fill('Admin Music');
   await page.getByLabel('Contraseña', { exact: true }).fill('password123');
   await page.getByLabel('Repite la contraseña').fill('password123');
-  await page.getByRole('button', { name: 'Crear cuenta ADMIN' }).click();
+  await page.getByRole('button', { name: 'Crear cuenta administrativa' }).click();
   await expect(page).toHaveURL(/\/auth\/login\?adminCreated=true/);
 });

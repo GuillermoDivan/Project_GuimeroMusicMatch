@@ -1,9 +1,9 @@
 package com.guimero.musicmatch.infrastructure.controllers;
 
-import com.guimero.musicmatch.application.security.SpotifyLinkIntentService;
-import com.guimero.musicmatch.application.services.ProfileImageService;
-import com.guimero.musicmatch.application.services.AccountReactivationService;
-import com.guimero.musicmatch.application.validations.AuthService;
+import com.guimero.musicmatch.infrastructure.security.SpotifyLinkIntentService;
+import com.guimero.musicmatch.application.helpers.profile.ProfileImageService;
+import com.guimero.musicmatch.application.helpers.account.AccountReactivationService;
+import com.guimero.musicmatch.infrastructure.auth.AuthService;
 import com.guimero.musicmatch.domain.dtos.ArtistDto;
 import com.guimero.musicmatch.domain.dtos.AuthResponse;
 import com.guimero.musicmatch.domain.dtos.GenreDto;
@@ -150,11 +150,11 @@ public class UserController {
     @DeleteMapping("/{banningId}/ban/{matchId}")
     @PreAuthorize("@ownershipSecurity.isRegularUser(authentication) && @ownershipSecurity.isUserOwner(authentication, #banningId)")
     @Transactional
-    public ResponseEntity<Boolean> banUser (@PathVariable Long banningId,
+    public ResponseEntity<?> banUser (@PathVariable Long banningId,
                                             @PathVariable Long matchId){
         boolean result = userRelationshipService.banUser(banningId, matchId);
         if (result) { return ResponseEntity.noContent().build(); }
-        else return ResponseEntity.badRequest().build();
+        else return ResponseEntity.badRequest().body(java.util.Map.of("message", "No pudimos bloquear a esta persona. Inténtalo de nuevo."));
     }
 
     @GetMapping("/bannedlist/{userId}")
@@ -167,10 +167,10 @@ public class UserController {
     @PutMapping("/{banningId}/unban/{unbannedUserId}")
     @PreAuthorize("@ownershipSecurity.isRegularUser(authentication) && @ownershipSecurity.isUserOwner(authentication, #banningId)")
     @Transactional
-    public ResponseEntity<Boolean> unbanUser (@PathVariable Long banningId,
+    public ResponseEntity<?> unbanUser (@PathVariable Long banningId,
                                               @PathVariable Long unbannedUserId) {
         boolean result = userRelationshipService.unbanUser(banningId, unbannedUserId);
         if (result) { return ResponseEntity.ok().build(); }
-        else return ResponseEntity.badRequest().build();
+        else return ResponseEntity.badRequest().body(java.util.Map.of("message", "No pudimos desbloquear a esta persona. Inténtalo de nuevo."));
     }
 }

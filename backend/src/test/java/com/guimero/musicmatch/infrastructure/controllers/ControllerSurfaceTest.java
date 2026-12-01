@@ -1,11 +1,13 @@
 package com.guimero.musicmatch.infrastructure.controllers;
 
-import com.guimero.musicmatch.application.security.SpotifyLinkIntentService;
-import com.guimero.musicmatch.application.services.AccountReactivationService;
-import com.guimero.musicmatch.application.services.AdminInvitationService;
-import com.guimero.musicmatch.application.services.PasswordRecoveryService;
-import com.guimero.musicmatch.application.services.ProfileImageService;
-import com.guimero.musicmatch.application.validations.AuthService;
+import com.guimero.musicmatch.domain.dtos.RegistrationResponse;
+
+import com.guimero.musicmatch.infrastructure.security.SpotifyLinkIntentService;
+import com.guimero.musicmatch.application.helpers.account.AccountReactivationService;
+import com.guimero.musicmatch.application.helpers.account.AdminInvitationService;
+import com.guimero.musicmatch.application.helpers.account.PasswordRecoveryService;
+import com.guimero.musicmatch.application.helpers.profile.ProfileImageService;
+import com.guimero.musicmatch.infrastructure.auth.AuthService;
 import com.guimero.musicmatch.domain.dtos.AuthResponse;
 import com.guimero.musicmatch.domain.services.ChatService;
 import com.guimero.musicmatch.domain.services.MatchService;
@@ -25,6 +27,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.mockito.ArgumentMatchers.any;
@@ -74,8 +77,15 @@ class ControllerSurfaceTest {
     }
 
     @Test
+    void failedBlockActionExplainsTheFailure() throws Exception {
+        mockMvc.perform(delete("/users/1/ban/2"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("No pudimos bloquear a esta persona. Inténtalo de nuevo."));
+    }
+
+    @Test
     void exposesLocalAuthContractsWithExpectedStatusesAndBodies() throws Exception {
-        when(authService.register(any(), any())).thenReturn(new com.guimero.musicmatch.domain.dtos.RegistrationResponse(42L));
+        when(authService.register(any(), any())).thenReturn(new RegistrationResponse(42L));
         when(authService.login(any(), any())).thenReturn(AuthResponse.builder()
                 .access("access-token").refresh("refresh-token").userId(42L).role("USER").build());
         when(authService.refresh(eq("refresh-token"), any())).thenReturn(AuthResponse.builder()

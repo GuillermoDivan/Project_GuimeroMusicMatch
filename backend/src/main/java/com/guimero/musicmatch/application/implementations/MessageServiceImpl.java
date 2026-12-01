@@ -1,5 +1,7 @@
 package com.guimero.musicmatch.application.implementations;
 
+import org.springframework.data.domain.PageRequest;
+
 import com.guimero.musicmatch.domain.dtos.mappers.MessageMapper;
 import com.guimero.musicmatch.domain.dtos.message.MessageReadDto;
 import com.guimero.musicmatch.domain.dtos.message.MessageSendDto;
@@ -11,8 +13,8 @@ import com.guimero.musicmatch.domain.repositories.ChatRepository;
 import com.guimero.musicmatch.domain.repositories.MessageRepository;
 import com.guimero.musicmatch.domain.repositories.UserRepository;
 import com.guimero.musicmatch.domain.services.MessageService;
-import com.guimero.musicmatch.application.services.MessageRateLimiter;
-import com.guimero.musicmatch.application.services.ChatParticipants;
+import com.guimero.musicmatch.application.helpers.chat.MessageRateLimiter;
+import com.guimero.musicmatch.application.helpers.chat.ChatParticipants;
 import com.guimero.musicmatch.infrastructure.errors.ChatNotFoundException;
 import com.guimero.musicmatch.infrastructure.errors.UserNotFoundException;
 import lombok.RequiredArgsConstructor;
@@ -141,6 +143,6 @@ public class MessageServiceImpl implements MessageService {
     private Pageable withNewestFirst(Pageable pageable) {
         Sort sort = Sort.by(Sort.Direction.DESC, "createdAt")
                 .and(Sort.by(Sort.Direction.DESC, "messageId"));
-        return org.springframework.data.domain.PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), sort);
+        return PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), sort);
     }
 }

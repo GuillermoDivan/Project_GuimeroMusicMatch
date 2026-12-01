@@ -7,8 +7,8 @@
       <label>Nombre<input formControlName="name" autocomplete="name" /></label>
       <label>Contraseña<input type="password" formControlName="password" autocomplete="new-password" /></label>
       <label>Repite la contraseña<input type="password" formControlName="confirmation" autocomplete="new-password" /></label>
-      <button class="primary-button" type="submit" [disabled]="pending()">{{ pending() ? 'Creando…' : 'Crear cuenta ADMIN' }}</button>
+      <button class="primary-button" type="submit" [disabled]="pending()">{{ pending() ? 'Creando…' : 'Crear cuenta administrativa' }}</button>
     </form>
-    <p class="switch-auth"><a routerLink="/auth/login">Volver al login</a></p>
+    <p class="switch-auth"><a routerLink="/auth/login">Volver a iniciar sesión</a></p>
   </div>
 </app-auth-shell>

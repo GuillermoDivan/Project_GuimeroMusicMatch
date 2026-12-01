@@ -1,5 +1,7 @@
 package com.guimero.musicmatch.application.implementations;
 
+import java.net.URI;
+
 import com.guimero.musicmatch.domain.dtos.ArtistDto;
 import com.guimero.musicmatch.domain.dtos.GenreDto;
 import com.guimero.musicmatch.domain.dtos.mappers.ArtistMapper;
@@ -134,7 +136,7 @@ public class UserProfileServiceImpl implements UserProfileService {
             return;
         }
         try {
-            java.net.URI uri = java.net.URI.create(photo);
+            URI uri = URI.create(photo);
             if (!("http".equalsIgnoreCase(uri.getScheme())
                     || "https".equalsIgnoreCase(uri.getScheme()))
                     || uri.getHost() == null) {

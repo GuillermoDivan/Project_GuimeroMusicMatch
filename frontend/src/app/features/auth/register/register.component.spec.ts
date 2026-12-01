@@ -3,8 +3,8 @@ import { provideRouter } from '@angular/router';
 import { Router } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
-import { AuthApiService } from '../../../core/auth/auth-api.service';
-import { SessionService } from '../../../core/auth/session.service';
+import { AuthApiService } from '../../../core/auth/api/auth-api.service';
+import { SessionService } from '../../../core/auth/session/session.service';
 import { RegisterComponent } from './register.component';
 
 describe('RegisterComponent', () => {

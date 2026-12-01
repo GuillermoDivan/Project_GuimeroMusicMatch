@@ -89,14 +89,14 @@ decisión no establecidos aquí.
 
 - **Problema:** distinguir una identidad Spotify de una cuenta local existente
   sin unirlas sólo por coincidir el correo, y delimitar acceso al proveedor.
-- **Solución observada:** [SpotifyAccountService](../backend/src/main/java/com/guimero/musicmatch/application/services/SpotifyAccountService.java)
+- **Solución observada:** [SpotifyAccountService](../backend/src/main/java/com/guimero/musicmatch/application/helpers/spotify/SpotifyAccountService.java)
   busca por `spotifyId`; una colisión de email sin vínculo devuelve
   `spotify_link_required`. Vincular requiere una intención explícita autenticada,
   firmada y caducable mediante
-  [SpotifyLinkIntentService](../backend/src/main/java/com/guimero/musicmatch/application/security/SpotifyLinkIntentService.java).
-  El [handler OAuth](../backend/src/main/java/com/guimero/musicmatch/application/security/SpotifyOAuthSuccessHandler.java)
+  [SpotifyLinkIntentService](../backend/src/main/java/com/guimero/musicmatch/infrastructure/security/SpotifyLinkIntentService.java).
+  El [handler OAuth](../backend/src/main/java/com/guimero/musicmatch/infrastructure/security/SpotifyOAuthSuccessHandler.java)
   obtiene hasta 50 artistas `long_term` desde el backend y emite la sesión
-  MusicMatch. Angular [solicita el vínculo](../frontend/src/app/core/auth/auth-api.service.ts),
+  MusicMatch. Angular [solicita el vínculo](../frontend/src/app/core/auth/api/auth-api.service.ts),
   no recibe secretos ni hace esas llamadas a la API Spotify.
 - **Alternativas reconstruidas, no historia confirmada:** token del proveedor
   manejado por Angular; unión automática por email; omitir vinculación local.
@@ -109,10 +109,10 @@ decisión no establecidos aquí.
   Redirigir a Spotify es legítimo. Los tokens de sesión MusicMatch no son los
   tokens Spotify. Los tests con mapas de perfil no prueban OAuth real ni la
   disponibilidad o los permisos de una cuenta del proveedor.
-- **Pruebas fuente:** [SpotifyAccountServiceTest](../backend/src/test/java/com/guimero/musicmatch/application/services/SpotifyAccountServiceTest.java)
+- **Pruebas fuente:** [SpotifyAccountServiceTest](../backend/src/test/java/com/guimero/musicmatch/application/helpers/spotify/SpotifyAccountServiceTest.java)
   (`loginOrCreateRejectsEmailCollisionAndInactiveSpotifyAccount`,
   `linkRejectsInvalidOwnershipStates`) y
-  [SpotifyLinkIntentServiceTest](../backend/src/test/java/com/guimero/musicmatch/application/security/SpotifyLinkIntentServiceTest.java)
+  [SpotifyLinkIntentServiceTest](../backend/src/test/java/com/guimero/musicmatch/infrastructure/security/SpotifyLinkIntentServiceTest.java)
   (intención explícita, falsificación y caducidad).
 
 ## ADR-2: Ubicación privada con revisión y caducidad
@@ -129,15 +129,15 @@ original de decisión.
   `latitude`, `longitude`, `consent: true` y exige la revisión concreta en
   `If-Match`: 428 si falta, 412 si quedó obsoleta. DELETE es idempotente.
   Las respuestas llevan `no-store`.
-- **Revisión y tiempo:** [LocationService](../backend/src/main/java/com/guimero/musicmatch/application/services/LocationService.java)
+- **Revisión y tiempo:** [LocationService](../backend/src/main/java/com/guimero/musicmatch/application/helpers/location/LocationService.java)
   serializa mediante el ancla User y rota la revisión al reemplazar, retirar o
-  normalizar un punto vencido. [LocationInput](../backend/src/main/java/com/guimero/musicmatch/application/services/LocationInput.java)
+  normalizar un punto vencido. [LocationInput](../backend/src/main/java/com/guimero/musicmatch/application/helpers/location/LocationInput.java)
   valida y redondea a cuatro decimales HALF_UP. Se conserva sólo el último punto,
   con TTL exacto de **720 horas**, no un mes de calendario: `receivedAt <= ahora < expiresAt`.
-  [LocationConfiguration](../backend/src/main/java/com/guimero/musicmatch/application/services/LocationConfiguration.java)
-  usa [DatabaseLocationClock](../backend/src/main/java/com/guimero/musicmatch/application/services/DatabaseLocationClock.java),
+  [LocationConfiguration](../backend/src/main/java/com/guimero/musicmatch/application/helpers/location/LocationConfiguration.java)
+  usa [DatabaseLocationClock](../backend/src/main/java/com/guimero/musicmatch/application/helpers/location/DatabaseLocationClock.java),
   autoridad UTC de BD compartida con el SQL; no `Clock.systemUTC()` del host.
-  [LocationCleanup](../backend/src/main/java/com/guimero/musicmatch/application/services/LocationCleanup.java)
+  [LocationCleanup](../backend/src/main/java/com/guimero/musicmatch/application/helpers/location/LocationCleanup.java)
   limpia al arrancar y en ciclos de 60 segundos; caducar ya impide elegibilidad,
   aunque el siguiente barrido físico no haya ocurrido. Retirada y desactivación
   borran el punto del almacén activo, no garantizan borrar backups/binlogs.
@@ -160,7 +160,7 @@ original de decisión.
   no el acceso a matches/chats anteriores. No se publican distancias exactas.
 - **Pruebas fuente:** [LocationIntegrationTest](../backend/src/test/java/com/guimero/musicmatch/LocationIntegrationTest.java)
   (`realHttpOwnershipPrivateResponsesAndCors`, caducidad, barrido y carreras),
-  [DatabaseLocationClockTest](../backend/src/test/java/com/guimero/musicmatch/application/services/DatabaseLocationClockTest.java),
+  [DatabaseLocationClockTest](../backend/src/test/java/com/guimero/musicmatch/application/helpers/location/DatabaseLocationClockTest.java),
   [GeographicMySqlIntegrationTest](../backend/src/test/java/com/guimero/musicmatch/GeographicMySqlIntegrationTest.java)
   (`exact720HoursUsesSameDatabaseAuthorityInServiceAndSql`) y
   [geography.spec.ts](../frontend/e2e/geography.spec.ts) con sensor simulado.
@@ -178,7 +178,7 @@ histórica de la decisión.
   precheck `locations.get` confirma su limpieza/revisión y libera locks **antes**
   de seleccionar candidatos mediante `generateAlgorithm` SQL. Su resultado es
   un prefiltro, no una reserva ni snapshot transaccional de todo el lote.
-  Cada llamada al proxy de [GeographicPairService](../backend/src/main/java/com/guimero/musicmatch/application/services/GeographicPairService.java)
+  Cada llamada al proxy de [GeographicPairService](../backend/src/main/java/com/guimero/musicmatch/application/helpers/location/GeographicPairService.java)
   abre `REQUIRES_NEW`, `READ_COMMITTED`, adquiere locks pesimistas User por ID
   ascendente, comprueba existencia bidireccional y reevalúa `geo_eligible` con
   estado actual y UTC de BD tras esperar. Sólo entonces
@@ -205,7 +205,7 @@ histórica de la decisión.
   contiene `authenticatedHttpGenerationBothIdOrdersAndInverseConcurrentDoNotRetainPrecheckLocks`,
   `currentReadAfterWaitingForRevokeDeactivationOrRadiusRejectsLatePair` y
   `laterPairFailureByFixtureTriggerKeepsCommittedPairAndChatAndRetryDoesNotDuplicate`.
-  [GeographicPairServiceTest](../backend/src/test/java/com/guimero/musicmatch/application/services/GeographicPairServiceTest.java)
+  [GeographicPairServiceTest](../backend/src/test/java/com/guimero/musicmatch/application/helpers/location/GeographicPairServiceTest.java)
   comprueba rechazo de pares existentes y resultado SQL no elegible; no sustituye
   esas pruebas MySQL.
 
@@ -239,8 +239,8 @@ marcar como leídos los mensajes correspondientes del chat, con respuesta 204.
 No implica un broadcast READ por mensaje. La API verifica rol y participación;
 los endpoints de auditoría ADMIN no hacen al administrador participante.
 
-[WebSocketConfig](../backend/src/main/java/com/guimero/musicmatch/application/configurations/WebSocketConfig.java)
-registra el [interceptor STOMP](../backend/src/main/java/com/guimero/musicmatch/application/configurations/JwtStompChannelInterceptor.java),
+[WebSocketConfig](../backend/src/main/java/com/guimero/musicmatch/infrastructure/configurations/WebSocketConfig.java)
+registra el [interceptor STOMP](../backend/src/main/java/com/guimero/musicmatch/infrastructure/configurations/JwtStompChannelInterceptor.java),
 que autentica JWT Bearer en CONNECT, rechaza ADMIN y exige chat activo y membresía
 en SEND y SUBSCRIBE de chat. La cola privada `/user/queue/history` requiere
 autenticación; la solicitud de historial comprueba participación en su chat.
@@ -249,7 +249,7 @@ difunde mensajes y confirmaciones de entrega al topic del chat y devuelve
 historial paginado a la cola privada del usuario.
 
 El controlador usa directamente `MessageService`, sin una delegación paralela
-exclusiva de WebSocket. Perfil y onboarding comparten la política de cancelación
+exclusiva de WebSocket. Perfil y primeros pasos comparten la política de cancelación
 por vista/sesión y validan el destino de vinculación antes de navegar: únicamente
 el endpoint OAuth del backend, no una URL externa recibida en JSON. Los mensajes,
 perfiles y reportes siguen siendo texto mediante bindings Angular, sin HTML de
@@ -262,7 +262,7 @@ validación de formato/tamaño/cabecera y escritura sin reemplazar destinos prev
 los destinatarios de correo deben ser un único buzón sin CRLF. Estos controles y
 las pruebas negativas acotadas no certifican inmunidad universal.
 
-El [cliente STOMP](../frontend/src/app/core/api/chat-realtime.service.ts) reconecta
+El [cliente STOMP](../frontend/src/app/core/api/chat/chat-realtime.service.ts) reconecta
 con credenciales de la generación de sesión actual. Sus envíos pendientes son
 una cola **en memoria del contexto** chat/usuario/sesión; se vacía al desconectar
 o cambiar contexto. No es persistencia offline, outbox durable ni garantía de
@@ -277,15 +277,15 @@ expedientes internos. **Citar una prueba no afirma que se haya ejecutado ahora.*
 
 | Afirmación | Fuente verificable | Prueba fuente y alcance |
 |---|---|---|
-| OAuth/Spotify backend-only y vínculo no inferido por email | [Handler OAuth](../backend/src/main/java/com/guimero/musicmatch/application/security/SpotifyOAuthSuccessHandler.java), [cuentas](../backend/src/main/java/com/guimero/musicmatch/application/services/SpotifyAccountService.java) | [SpotifyAccountServiceTest](../backend/src/test/java/com/guimero/musicmatch/application/services/SpotifyAccountServiceTest.java), [intención firmada](../backend/src/test/java/com/guimero/musicmatch/application/security/SpotifyLinkIntentServiceTest.java): dobles/datos sintéticos, no proveedor vivo |
+| OAuth/Spotify backend-only y vínculo no inferido por email | [Handler OAuth](../backend/src/main/java/com/guimero/musicmatch/infrastructure/security/SpotifyOAuthSuccessHandler.java), [cuentas](../backend/src/main/java/com/guimero/musicmatch/application/helpers/spotify/SpotifyAccountService.java) | [SpotifyAccountServiceTest](../backend/src/test/java/com/guimero/musicmatch/application/helpers/spotify/SpotifyAccountServiceTest.java), [intención firmada](../backend/src/test/java/com/guimero/musicmatch/infrastructure/security/SpotifyLinkIntentServiceTest.java): dobles/datos sintéticos, no proveedor vivo |
 | Punto fuera del perfil y DTOs anidados | [UserReadDto](../backend/src/main/java/com/guimero/musicmatch/domain/dtos/user/UserReadDto.java), [MatchReadDto](../backend/src/main/java/com/guimero/musicmatch/domain/dtos/match/MatchReadDto.java), [ChatReadDto](../backend/src/main/java/com/guimero/musicmatch/domain/dtos/chat/ChatReadDto.java) | [LocationIntegrationTest](../backend/src/test/java/com/guimero/musicmatch/LocationIntegrationTest.java): owner/tercero/ADMIN, HTTP privado y auditoría sin punto |
-| ETag, TTL720h y reloj UTC de BD | [LocationService](../backend/src/main/java/com/guimero/musicmatch/application/services/LocationService.java), [DatabaseLocationClock](../backend/src/main/java/com/guimero/musicmatch/application/services/DatabaseLocationClock.java) | [LocationServiceTest](../backend/src/test/java/com/guimero/musicmatch/application/services/LocationServiceTest.java), [GeographicMySqlIntegrationTest](../backend/src/test/java/com/guimero/musicmatch/GeographicMySqlIntegrationTest.java): límite exacto y reloj compartido |
-| Captura sólo explícita, sin replay automático | [Control de ubicación](../frontend/src/app/shared/location/location-control.component.ts), [sensor puntual](../frontend/src/app/core/api/geolocation.service.ts) | [location-control.component.spec.ts](../frontend/src/app/shared/location/location-control.component.spec.ts), [geography.spec.ts](../frontend/e2e/geography.spec.ts): sensor/API simulados, no GPS humano |
-| Prefiltro separado del par, orden de locks y resultado parcial | [Orquestador](../backend/src/main/java/com/guimero/musicmatch/application/implementations/MatchAlgorithmServiceImpl.java), [par](../backend/src/main/java/com/guimero/musicmatch/application/services/GeographicPairService.java), [lock User](../backend/src/main/java/com/guimero/musicmatch/domain/repositories/UserRepository.java) | [GeographicMySqlIntegrationTest](../backend/src/test/java/com/guimero/musicmatch/GeographicMySqlIntegrationTest.java): concurrencia inversa, recheck tras espera, fallo posterior y GET/reintento |
+| ETag, TTL720h y reloj UTC de BD | [LocationService](../backend/src/main/java/com/guimero/musicmatch/application/helpers/location/LocationService.java), [DatabaseLocationClock](../backend/src/main/java/com/guimero/musicmatch/application/helpers/location/DatabaseLocationClock.java) | [LocationServiceTest](../backend/src/test/java/com/guimero/musicmatch/application/helpers/location/LocationServiceTest.java), [GeographicMySqlIntegrationTest](../backend/src/test/java/com/guimero/musicmatch/GeographicMySqlIntegrationTest.java): límite exacto y reloj compartido |
+| Captura sólo explícita, sin replay automático | [Control de ubicación](../frontend/src/app/shared/location/location-control.component.ts), [sensor puntual](../frontend/src/app/core/api/location/geolocation.service.ts) | [location-control.component.spec.ts](../frontend/src/app/shared/location/location-control.component.spec.ts), [geography.spec.ts](../frontend/e2e/geography.spec.ts): sensor/API simulados, no GPS humano |
+| Prefiltro separado del par, orden de locks y resultado parcial | [Orquestador](../backend/src/main/java/com/guimero/musicmatch/application/implementations/MatchAlgorithmServiceImpl.java), [par](../backend/src/main/java/com/guimero/musicmatch/application/helpers/location/GeographicPairService.java), [lock User](../backend/src/main/java/com/guimero/musicmatch/domain/repositories/UserRepository.java) | [GeographicMySqlIntegrationTest](../backend/src/test/java/com/guimero/musicmatch/GeographicMySqlIntegrationTest.java): concurrencia inversa, recheck tras espera, fallo posterior y GET/reintento |
 | Jaccard DISTINCT y geografía bilateral separados | [AlgorithmMatches.sql](../backend/stored_procedures/AlgorithmMatches.sql) | [verify-jaccard.ps1](../backend/src/test/scripts/verify-jaccard.ps1): assertions de score, artistas distintos y simetría con el fixture de esquema y datos ficticios [jaccard-regression.sql](../backend/src/test/resources/jaccard-regression.sql); [verify-geography.ps1](../backend/src/test/scripts/verify-geography.ps1): elegibilidad geográfica |
-| JWT, membresía activa y no participación ADMIN en STOMP | [WebSocketConfig](../backend/src/main/java/com/guimero/musicmatch/application/configurations/WebSocketConfig.java) | [WebSocketConfigTest](../backend/src/test/java/com/guimero/musicmatch/application/configurations/WebSocketConfigTest.java): CONNECT, destinos inválidos y acceso ajeno |
-| Historial paginado, lectura y cola contextual | [ChatController](../backend/src/main/java/com/guimero/musicmatch/infrastructure/controllers/ChatController.java), [cliente STOMP](../frontend/src/app/core/api/chat-realtime.service.ts) | [MessageServiceImplTest](../backend/src/test/java/com/guimero/musicmatch/application/implementations/MessageServiceImplTest.java), [chat-realtime.service.spec.ts](../frontend/src/app/core/api/chat-realtime.service.spec.ts): permisos/estado y contexto con dobles |
-| Correo desde backend; E2E no contacta proveedores reales | [PasswordRecoveryService](../backend/src/main/java/com/guimero/musicmatch/application/services/PasswordRecoveryService.java), [AdminInvitationService](../backend/src/main/java/com/guimero/musicmatch/application/services/AdminInvitationService.java) | [PasswordRecoveryServiceTest](../backend/src/test/java/com/guimero/musicmatch/application/services/PasswordRecoveryServiceTest.java), [E2E](../frontend/e2e/integration.spec.ts): SMTP/API simulados, no entrega externa real |
+| JWT, membresía activa y no participación ADMIN en STOMP | [WebSocketConfig](../backend/src/main/java/com/guimero/musicmatch/infrastructure/configurations/WebSocketConfig.java) | [WebSocketConfigTest](../backend/src/test/java/com/guimero/musicmatch/infrastructure/configurations/WebSocketConfigTest.java): CONNECT, destinos inválidos y acceso ajeno |
+| Historial paginado, lectura y cola contextual | [ChatController](../backend/src/main/java/com/guimero/musicmatch/infrastructure/controllers/ChatController.java), [cliente STOMP](../frontend/src/app/core/api/chat/chat-realtime.service.ts) | [MessageServiceImplTest](../backend/src/test/java/com/guimero/musicmatch/application/implementations/MessageServiceImplTest.java), [chat-realtime.service.spec.ts](../frontend/src/app/core/api/chat/chat-realtime.service.spec.ts): permisos/estado y contexto con dobles |
+| Correo desde backend; E2E no contacta proveedores reales | [PasswordRecoveryService](../backend/src/main/java/com/guimero/musicmatch/application/helpers/account/PasswordRecoveryService.java), [AdminInvitationService](../backend/src/main/java/com/guimero/musicmatch/application/helpers/account/AdminInvitationService.java) | [PasswordRecoveryServiceTest](../backend/src/test/java/com/guimero/musicmatch/application/helpers/account/PasswordRecoveryServiceTest.java), [E2E](../frontend/e2e/integration.spec.ts): SMTP/API simulados, no entrega externa real |
 
 ## Lectura y límites del diagrama
 

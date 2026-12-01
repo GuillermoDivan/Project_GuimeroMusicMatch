@@ -8,8 +8,8 @@ import {
 } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
-import { AuthApiService } from '../../../core/auth/auth-api.service';
-import { authErrorMessage } from '../../../core/auth/auth-error';
+import { AuthApiService } from '../../../core/auth/api/auth-api.service';
+import { authErrorMessage } from '../../../core/auth/errors/auth-error';
 import { Gender } from '../../../core/models/gender';
 import { RegisterRequest } from '../../../core/models/register-request';
 import { AuthShellComponent } from '../../../shared/auth-shell/auth-shell.component';

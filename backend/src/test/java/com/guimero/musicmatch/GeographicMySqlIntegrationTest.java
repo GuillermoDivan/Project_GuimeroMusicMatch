@@ -1,6 +1,14 @@
 package com.guimero.musicmatch;
 
-import com.guimero.musicmatch.application.services.*;
+import com.guimero.musicmatch.infrastructure.controllers.MatchAlgorithmController;
+import com.guimero.musicmatch.infrastructure.errors.GeographyRequiredException;
+import jakarta.persistence.EntityManager;
+import jakarta.transaction.Transactional;
+import java.util.stream.StreamSupport;
+import org.mockito.Mockito;
+import org.springframework.test.context.ContextConfiguration;
+
+import com.guimero.musicmatch.application.helpers.location.*;
 import com.guimero.musicmatch.domain.entities.*;
 import com.guimero.musicmatch.domain.entities.enums.*;
 import com.guimero.musicmatch.domain.repositories.*;
@@ -21,12 +29,12 @@ import java.util.*;
 import java.util.concurrent.*;
 import java.net.URI;
 import java.net.http.*;
-import com.guimero.musicmatch.application.validations.JwtService;
+import com.guimero.musicmatch.infrastructure.auth.JwtService;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** Opt-in explícito: únicamente esquema propio031 local. No usa mocks de JPA/procedimiento. */
 @EnabledIfEnvironmentVariable(named="MUSICMATCH_MYSQL031", matches="true")
-@org.springframework.test.context.ContextConfiguration(initializers=LocalMySqlPreflight.class)
+@ContextConfiguration(initializers=LocalMySqlPreflight.class)
 @SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.DEFINED_PORT, properties={
     "server.address=127.0.0.1", "server.port=18081", "spring.config.import=",
     "spring.datasource.url=${MUSICMATCH_MYSQL031_URL}", "spring.datasource.username=root", "spring.datasource.password=${MUSICMATCH_MYSQL031_PASSWORD}",
@@ -49,7 +57,7 @@ class GeographicMySqlIntegrationTest {
     @Autowired ChatService chatService;
     @Autowired tools.jackson.databind.ObjectMapper json;
     @Autowired PlatformTransactionManager transactions;
-    @Autowired jakarta.persistence.EntityManager entityManager;
+    @Autowired EntityManager entityManager;
     @Autowired UserRelationshipService relationships;
     @Autowired UserLocationRepository points;
     @Autowired UserLocationStateRepository states;
@@ -100,14 +108,14 @@ class GeographicMySqlIntegrationTest {
     void assertGenerated(HttpResponse<String> response,Long expectedPeer) {
         assertEquals(200,response.statusCode(),response.body());
         var body=json.readTree(response.body());assertTrue(body.isArray());
-        assertTrue(java.util.stream.StreamSupport.stream(body.spliterator(),false)
+        assertTrue(StreamSupport.stream(body.spliterator(),false)
             .anyMatch(row->row.get("user1").get("userId").asLong()==expectedPeer
                 || row.get("user2").get("userId").asLong()==expectedPeer),response.body());
     }
     @Test void authenticatedHttpGenerationBothIdOrdersAndInverseConcurrentDoNotRetainPrecheckLocks() throws Exception {
         // Guardia RED rápida: antes de R01 esta aserción falla sin esperar un timeout InnoDB.
-        assertNull(com.guimero.musicmatch.infrastructure.controllers.MatchAlgorithmController.class
-            .getMethod("generateMatchAlgorithm",Long.class).getAnnotation(jakarta.transaction.Transactional.class));
+        assertNull(MatchAlgorithmController.class
+            .getMethod("generateMatchAlgorithm",Long.class).getAnnotation(Transactional.class));
         for(boolean higherCaller:List.of(false,true)) {
             jdbc.update("UPDATE match_preferences SET active=false");
             User low=fixture(),high=fixture();User caller=higherCaller?high:low,peer=higherCaller?low:high;
@@ -141,7 +149,7 @@ class GeographicMySqlIntegrationTest {
             jdbc.update("UPDATE match_preferences SET active=false");
             User caller=fixture(),peer=fixture();
             Clock host=Clock.offset(Clock.systemUTC(),Duration.ofSeconds(offsetSeconds));
-            try(var clockMock=org.mockito.Mockito.mockStatic(Clock.class,org.mockito.Mockito.CALLS_REAL_METHODS)) {
+            try(var clockMock=Mockito.mockStatic(Clock.class,Mockito.CALLS_REAL_METHODS)) {
                 clockMock.when(Clock::systemUTC).thenReturn(host);
                 // Misma fábrica productiva, con host desfasado al resolver el reloj; no cambiar el reloj SQL.
                 Clock authoritative=new LocationConfiguration().locationClock(jdbc);
@@ -282,7 +290,7 @@ class GeographicMySqlIntegrationTest {
         assertTrue(matches.findBetweenUsers(a,b).orElseThrow().getActive());
         assertTrue(chats.findById(relation.getChat().getChatId()).orElseThrow().getActive());
         assertTrue(pairs.createIfEligible(new MatchCreateDto(0f,a.getUserId(),b.getUserId())).isEmpty());
-        assertThrows(com.guimero.musicmatch.infrastructure.errors.GeographyRequiredException.class,()->algorithm.generateAlgorithm(a.getUserId()));
+        assertThrows(GeographyRequiredException.class,()->algorithm.generateAlgorithm(a.getUserId()));
     }
     @Test void actualProcedurePrefiltersAndKeepsTripleScoreContract() {
         User a=fixture(),b=fixture();

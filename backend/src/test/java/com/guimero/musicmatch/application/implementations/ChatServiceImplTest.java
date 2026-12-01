@@ -1,5 +1,7 @@
 package com.guimero.musicmatch.application.implementations;
 
+import com.guimero.musicmatch.domain.dtos.chat.ChatCreateDto;
+
 import com.guimero.musicmatch.domain.dtos.chat.ChatReadDto;
 import com.guimero.musicmatch.domain.dtos.mappers.ChatMapper;
 import com.guimero.musicmatch.domain.entities.Chat;
@@ -47,7 +49,7 @@ class ChatServiceImplTest {
         when(userRepository.findById(2L)).thenReturn(Optional.of(receiver));
         when(chatRepository.save(mapped)).thenReturn(mapped);
 
-        Chat result = service.create(new com.guimero.musicmatch.domain.dtos.chat.ChatCreateDto(
+        Chat result = service.create(new ChatCreateDto(
                 null, null, 1L, 2L));
 
         assertEquals(mapped, result);
@@ -64,7 +66,7 @@ class ChatServiceImplTest {
         when(userRepository.findById(1L)).thenReturn(Optional.empty());
 
         assertThrows(UserNotFoundException.class, () -> service.create(
-                new com.guimero.musicmatch.domain.dtos.chat.ChatCreateDto(null, null, 1L, 2L)));
+                new ChatCreateDto(null, null, 1L, 2L)));
         verify(chatRepository, never()).save(any());
     }
 

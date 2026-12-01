@@ -1,5 +1,7 @@
 package com.guimero.musicmatch.domain.entities;
 
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+
 import com.guimero.musicmatch.domain.entities.converter.LongListConverter;
 import com.guimero.musicmatch.domain.entities.enums.Gender;
 import com.guimero.musicmatch.domain.entities.enums.SocialBattery;
@@ -68,7 +70,7 @@ public class User implements Serializable, UserDetails {
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        return List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_" + role.name()));
+        return List.of(new SimpleGrantedAuthority("ROLE_" + role.name()));
     }
 
     @Override

@@ -2,8 +2,8 @@ import { HttpRequest, HttpResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { firstValueFrom, of, Subject, throwError } from 'rxjs';
-import { SessionService } from '../auth/session.service';
-import { AuthApiService } from '../auth/auth-api.service';
+import { SessionService } from '../auth/session/session.service';
+import { AuthApiService } from '../auth/api/auth-api.service';
 import { appEnvironment } from '../config/app-environment';
 import { authInterceptor } from './auth.interceptor';
 

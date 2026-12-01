@@ -1,8 +1,9 @@
 import { Component, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
-import { AuthApiService } from '../../../core/auth/auth-api.service';
+import { AuthApiService } from '../../../core/auth/api/auth-api.service';
 import { AuthShellComponent } from '../../../shared/auth-shell/auth-shell.component';
 
 @Component({
@@ -50,8 +51,11 @@ export class AdminInvitationComponent {
       .subscribe({
         next: () =>
           void this.router.navigate(['/auth/login'], { queryParams: { adminCreated: true } }),
-        error: () =>
-          this.errorMessage.set('La invitación no es válida, ya venció o ya fue utilizada.'),
+        error: (error: unknown) => this.errorMessage.set(
+          error instanceof HttpErrorResponse && error.status === 400
+            ? 'No pudimos aceptar la invitación. Revisa los datos y el enlace.'
+            : 'No pudimos aceptar la invitación en este momento. Inténtalo de nuevo más tarde.',
+        ),
       });
   }
 }

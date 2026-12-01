@@ -13,9 +13,9 @@ El estado actual puede recorrerse desde el [README bilingüe](../README.md): per
 - [Backend](../backend/pom.xml): Java 26 y Spring Boot 4.1.1, JPA/MySQL, Security/OAuth/JWT y STOMP; separación de dominio, aplicación e infraestructura.
 - [Frontend](../frontend/package.json): Angular 22.2.3, TypeScript 6.0.3, RxJS y cliente STOMP; [rutas existentes](../frontend/src/app/app.routes.ts).
 - [Matching SQL](../backend/stored_procedures/AlgorithmMatches.sql): Jaccard simétrico por artistas distintos; elegibilidad geográfica recíproca separada de la puntuación musical.
-- [Vinculación Spotify](../backend/src/main/java/com/guimero/musicmatch/application/services/SpotifyAccountService.java) y [mensajería](../frontend/src/app/core/api/chat-realtime.service.ts): flujos actuales, no cifras de adopción ni resultados comerciales.
+- [Vinculación Spotify](../backend/src/main/java/com/guimero/musicmatch/application/helpers/spotify/SpotifyAccountService.java) y [mensajería](../frontend/src/app/core/api/chat/chat-realtime.service.ts): flujos actuales, no cifras de adopción ni resultados comerciales.
 
-Las capturas del README muestran Angular contra la API local Spring/MySQL y chat STOMP reales, pero perfiles, artistas, mensajes y sensor geográfico son ficticios. El estado de vinculación Spotify se preparó como fixture local: no acredita una ejecución del proveedor OAuth/Spotify ni GPS humano. Los avatares son el SVG por defecto de la aplicación, no fotografías reales. Estos recursos documentan pantallas, no métricas de usuarios.
+Las capturas y el video del README muestran pantallas de Angular con perfiles y un reporte de ejemplo, y respuestas simuladas de API y chat. Los nombres de artistas se usan como referencias musicales; las puntuaciones son ilustrativas. No muestran una conexión real con el backend, Spotify o GPS, ni métricas de usuarios. El video muestra acceso local simulado, primeros pasos y preferencias, descubrimiento, perfil compatible, conversación, perfil propio y moderación. El ingreso y los cambios se responden con dobles; no demuestra persistencia, OAuth, GPS ni entrega de correo reales. El rótulo del video identifica los datos y servicios simulados.
 
 ## Autoría y alcance de los términos
 

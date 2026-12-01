@@ -1,0 +1,19 @@
+:host { display: block; }
+
+.location-description { color: var(--muted-blue); line-height: 1.6; }
+[role="status"] { color: var(--muted-blue); font-size: .875rem; }
+[role="alert"] { color: #831720; }
+.location-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.25rem; }
+.location-button {
+  min-height: 2.75rem; border: 1px solid transparent; border-radius: .4rem;
+  padding: .7rem 1rem; font-size: .85rem; font-weight: 800; cursor: pointer;
+  transition: background-color .15s, border-color .15s;
+}
+.location-button--primary { color: white; background: var(--violet); }
+.location-button--primary:hover:not(:disabled) { background: #571cad; }
+.location-button--secondary { color: var(--ink); border-color: var(--line); background: white; }
+.location-button--secondary:hover:not(:disabled) { background: #f5f7fc; }
+.location-button--remove { color: #831720; border-color: #e8c5c8; background: white; }
+.location-button--remove:hover { background: #fff0ef; }
+.location-button:disabled { opacity: .55; cursor: not-allowed; }
+@media (max-width: 540px) { .location-actions { flex-direction: column; } .location-button { width: 100%; } }

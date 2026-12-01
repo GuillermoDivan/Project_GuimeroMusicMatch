@@ -1,9 +1,14 @@
 package com.guimero.musicmatch;
 
+import java.util.Base64;
+import java.util.Locale;
+import java.util.Map;
+import org.junit.jupiter.params.provider.ValueSource;
+
 import com.guimero.musicmatch.domain.repositories.UserRepository;
 import com.guimero.musicmatch.domain.repositories.MatchRepository;
 import com.guimero.musicmatch.domain.entities.Match;
-import com.guimero.musicmatch.application.validations.JwtService;
+import com.guimero.musicmatch.infrastructure.auth.JwtService;
 import com.guimero.musicmatch.domain.entities.User;
 import com.guimero.musicmatch.domain.entities.enums.UserRole;
 import com.guimero.musicmatch.domain.services.MatchAlgorithmService;
@@ -89,15 +94,15 @@ class GuimeroMusicMatchApplicationTests {
         User stored = userRepository.saveAndFlush(User.builder().email(value).role(UserRole.USER).active(true).build());
         long count = userRepository.count();
         assertEquals(stored.getUserId(), userRepository.findByEmail(value).orElseThrow().getUserId());
-        assertEquals(stored.getUserId(), userRepository.findByEmailIgnoreCase(value.toUpperCase(java.util.Locale.ROOT))
+        assertEquals(stored.getUserId(), userRepository.findByEmailIgnoreCase(value.toUpperCase(Locale.ROOT))
                 .orElseThrow().getUserId());
         assertTrue(userRepository.findByEmail("' OR 1=1 --").isEmpty());
         assertFalse(userRepository.existsByEmailIgnoreCase("' OR 1=1 --"));
         assertEquals(count, userRepository.count());
     }
 
-    @org.junit.jupiter.params.ParameterizedTest
-    @org.junit.jupiter.params.provider.ValueSource(strings = {"1%27%20OR%201=1--", "9223372036854775808", "1;DROP", "not-a-number"})
+    @ParameterizedTest
+    @ValueSource(strings = {"1%27%20OR%201=1--", "9223372036854775808", "1;DROP", "not-a-number"})
     void malformedResourceIdsCannotReachRepositoryOrExpandAccess(String id) throws Exception {
         User actor = matchingUser(UserRole.USER, "input-" + UUID.randomUUID());
         long count = userRepository.count();
@@ -131,7 +136,7 @@ class GuimeroMusicMatchApplicationTests {
         assertEquals(401, response.statusCode());
         var error = objectMapper.readTree(response.body());
         assertEquals(401, error.get("status").asInt());
-        assertEquals("/users/id/1", error.get("path").asString());
+        assertTrue(error.get("path").isNull());
         assertTrue(error.get("timestamp").isString());
     }
 
@@ -178,7 +183,7 @@ class GuimeroMusicMatchApplicationTests {
         account.setPassword(passwordEncoder.encode("qa-role-test-password"));
         account = userRepository.saveAndFlush(account);
 
-        var login = post("/users/login", objectMapper.writeValueAsString(java.util.Map.of(
+        var login = post("/users/login", objectMapper.writeValueAsString(Map.of(
                 "email", account.getEmail(), "password", "qa-role-test-password")));
         assertEquals(200, login.statusCode());
         var session = objectMapper.readTree(login.body());
@@ -189,7 +194,7 @@ class GuimeroMusicMatchApplicationTests {
         assertEquals(role.name(), loginClaims.get("role", String.class));
         assertEquals(account.getUserId(), loginClaims.get("userId", Long.class));
 
-        var refresh = post("/users/refresh", objectMapper.writeValueAsString(java.util.Map.of("refresh", refreshToken)));
+        var refresh = post("/users/refresh", objectMapper.writeValueAsString(Map.of("refresh", refreshToken)));
         assertEquals(200, refresh.statusCode());
         var renewed = objectMapper.readTree(refresh.body());
         assertEquals(role.name(), renewed.get("role").asString());
@@ -198,7 +203,7 @@ class GuimeroMusicMatchApplicationTests {
         assertFalse(refreshToken.equals(renewed.get("refresh").asString()));
 
         // Inspect access-token payload without emitting credentials; the real filter validates its signature below.
-        var accessClaims = objectMapper.readTree(java.util.Base64.getUrlDecoder().decode(
+        var accessClaims = objectMapper.readTree(Base64.getUrlDecoder().decode(
                 renewed.get("access").asString().split("\\.")[1]));
         assertEquals(role.name(), accessClaims.get("role").asString());
         assertEquals(account.getUserId().longValue(), accessClaims.get("userId").asLong());

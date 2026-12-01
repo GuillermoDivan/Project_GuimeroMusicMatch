@@ -1,7 +1,14 @@
 package com.guimero.musicmatch;
 
-import com.guimero.musicmatch.application.services.*;
-import com.guimero.musicmatch.application.validations.JwtService;
+import jakarta.persistence.EntityManager;
+import java.nio.charset.StandardCharsets;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.security.access.AccessDeniedException;
+
+import com.guimero.musicmatch.application.helpers.location.*;
+import com.guimero.musicmatch.infrastructure.auth.JwtService;
 import com.guimero.musicmatch.domain.entities.*;
 import com.guimero.musicmatch.domain.entities.enums.UserRole;
 import com.guimero.musicmatch.domain.repositories.*;
@@ -31,7 +38,7 @@ import static org.junit.jupiter.api.Assertions.*;
     "app.cors.allowed-origin=http://127.0.0.1:14203", "logging.level.org.springframework.security=WARN"
 })
 @Import(LocationTestTimeConfiguration.class)
-@org.junit.jupiter.api.extension.ExtendWith(org.springframework.boot.test.system.OutputCaptureExtension.class)
+@ExtendWith(OutputCaptureExtension.class)
 class LocationIntegrationTest {
     static final Instant START = LocationTestClock.START;
     static final AtomicReference<Instant> time = LocationTestClock.time;
@@ -43,7 +50,7 @@ class LocationIntegrationTest {
     @Autowired UserAccountService accounts;
     @Autowired JwtService jwt;
     @Autowired PlatformTransactionManager transactions;
-    @Autowired jakarta.persistence.EntityManager entityManager;
+    @Autowired EntityManager entityManager;
     @LocalServerPort int port;
     final HttpClient http = HttpClient.newHttpClient();
     @BeforeEach void resetTime() { time.set(START); }
@@ -58,7 +65,7 @@ class LocationIntegrationTest {
         builder.header("Content-Type", "application/json");
         return http.send(builder.method(method, body == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(body)).build(), HttpResponse.BodyHandlers.ofString());
     }
-    @Test void realHttpOwnershipPrivateResponsesAndCors(org.springframework.boot.test.system.CapturedOutput output) throws Exception {
+    @Test void realHttpOwnershipPrivateResponsesAndCors(CapturedOutput output) throws Exception {
         User owner=account(UserRole.USER), foreign=account(UserRole.USER), admin=account(UserRole.ADMIN);
         for (User actor : Arrays.asList(null, foreign, admin)) {
             for (String method : List.of("GET","PUT","DELETE")) {
@@ -114,7 +121,7 @@ class LocationIntegrationTest {
         assertFalse(points.existsById(id)); assertTrue(states.existsById(id));
         assertEquals(412,request("PUT",owner,id,body,revision).statusCode());
         for(String token:List.of(jwt.issueTokens(owner).access(),jwt.issueTokens(owner).refresh())) {
-            String claims=new String(Base64.getUrlDecoder().decode(token.split("\\.")[1]),java.nio.charset.StandardCharsets.UTF_8);
+            String claims=new String(Base64.getUrlDecoder().decode(token.split("\\.")[1]),StandardCharsets.UTF_8);
             assertFalse(claims.contains("latitude")); assertFalse(claims.contains("longitude")); assertFalse(claims.contains("12.345"));
         }
         String profile=http.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:"+port+"/users/id/"+id))
@@ -206,7 +213,7 @@ class LocationIntegrationTest {
                 assertTrue(entered.await(5,TimeUnit.SECONDS));
                 Future<?> second=pool.submit(() -> {
                     if (!putFirst) {
-                        if(deactivate) assertThrows(org.springframework.security.access.AccessDeniedException.class,()->locations.put(id,input(),old));
+                        if(deactivate) assertThrows(AccessDeniedException.class,()->locations.put(id,input(),old));
                         else assertTrue(locations.put(id,input(),old).conflict());
                     } else if(deactivate) accounts.toggleUser(id); else locations.delete(id);
                 });

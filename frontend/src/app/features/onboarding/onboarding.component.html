@@ -17,15 +17,15 @@
           <span class="spotify-icon" aria-hidden="true">♫</span>{{ linking() ? 'Conectando...' : 'Vincular Spotify' }}
         </button>
       </div>
-      <div class="link-art" aria-hidden="true"><span>01</span><b>TOP<br>ARTISTS</b><i></i></div>
+      <div class="link-art" aria-hidden="true"><span>01</span><b>TUS<br>ARTISTAS</b><i></i></div>
     </section>
   } @else {
     <section class="onboarding-layout">
       <div class="intro-column">
-        <p class="eyebrow">ONBOARDING · 0{{ step() }} / 02</p>
-        <h1>{{ step() === 1 ? 'Cuéntanos quién está detrás de la playlist.' : 'Elige qué tipo de conexión quieres encontrar.' }}</h1>
+        <p class="eyebrow">PRIMEROS PASOS · 0{{ step() }} / 02</p>
+        <h1>{{ step() === 1 ? 'Cuéntanos quién está detrás de la lista de reproducción.' : 'Elige qué tipo de conexión quieres encontrar.' }}</h1>
         <p class="intro">{{ step() === 1 ? 'Tu música ya está sincronizada. Ahora dale contexto a tu perfil.' : 'Estas preferencias orientan tus matches, no son una etiqueta definitiva.' }}</p>
-        <ol class="steps" aria-label="Progreso del onboarding">
+        <ol class="steps" aria-label="Progreso de los primeros pasos">
           <li [class.active]="step() === 1"><b>01</b><span>Tu perfil</span></li>
           <li [class.active]="step() === 2"><b>02</b><span>Tus preferencias</span></li>
         </ol>
@@ -44,7 +44,7 @@
                   <button type="button" [class.selected]="avatarChoice() === 'default'" (click)="chooseAvatar('default')">Avatar</button>
                   <button type="button" [class.selected]="avatarChoice() === 'spotify'" (click)="chooseAvatar('spotify')">Spotify</button>
                   <button type="button" [class.selected]="avatarChoice() === 'url'" (click)="chooseAvatar('url')">URL</button>
-                  <label class="file-option" [class.selected]="avatarChoice() === 'file'">Archivo<input type="file" accept="image/jpeg,image/png,image/webp" (change)="uploadPhoto($event)" [disabled]="uploading()" /></label>
+                  <label class="file-option" [class.selected]="avatarChoice() === 'file'">Seleccionar imagen<input type="file" aria-label="Seleccionar imagen" accept="image/jpeg,image/png,image/webp" (change)="uploadPhoto($event)" [disabled]="uploading()" /></label>
                 </div>
               </div>
             </div>

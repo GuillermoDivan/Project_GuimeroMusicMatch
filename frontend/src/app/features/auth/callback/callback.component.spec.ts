@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { SessionService } from '../../../core/auth/session.service';
+import { SessionService } from '../../../core/auth/session/session.service';
 import { CallbackComponent } from './callback.component';
 
 describe('CallbackComponent', () => {
@@ -40,5 +40,13 @@ describe('CallbackComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Cancelaste la conexión con Spotify.');
     expect(session.setSession).not.toHaveBeenCalled();
     expect(window.location.hash).toBe('');
+  });
+
+  it('no muestra códigos desconocidos recibidos de Spotify', () => {
+    window.location.hash = '#error=private_error_code';
+    fixture = TestBed.createComponent(CallbackComponent);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('No se pudo conectar Spotify. Inténtalo de nuevo.');
+    expect(fixture.nativeElement.textContent).not.toContain('private_error_code');
   });
 });

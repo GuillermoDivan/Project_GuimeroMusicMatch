@@ -1,6 +1,6 @@
 package com.guimero.musicmatch.application.implementations;
 
-import com.guimero.musicmatch.application.services.ChatParticipants;
+import com.guimero.musicmatch.application.helpers.chat.ChatParticipants;
 
 import com.guimero.musicmatch.domain.dtos.mappers.ReportedMessageMapper;
 import com.guimero.musicmatch.domain.dtos.reportedmessage.ReportedMessageCreateDto;

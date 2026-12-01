@@ -63,25 +63,25 @@ export const routes: Routes = [
   {
     path: 'matches',
     canActivate: [authGuard, userGuard],
-    loadComponent: () => import('./features/matching/matches.component').then((component) => component.MatchesComponent),
+    loadComponent: () => import('./features/matching/match-list/match-list.component').then((component) => component.MatchListComponent),
     title: 'Descubrir | MusicMatch',
   },
   {
     path: 'matches/:id',
     canActivate: [authGuard, userGuard],
-    loadComponent: () => import('./features/matching/match-detail.component').then((component) => component.MatchDetailComponent),
+    loadComponent: () => import('./features/matching/match-detail/match-detail.component').then((component) => component.MatchDetailComponent),
     title: 'Perfil compatible | MusicMatch',
   },
   {
     path: 'chats',
     canActivate: [authGuard, userGuard],
-    loadComponent: () => import('./features/chat/chats.component').then((component) => component.ChatsComponent),
+    loadComponent: () => import('./features/chat/chat-list/chat-list.component').then((component) => component.ChatListComponent),
     title: 'Conversaciones | MusicMatch',
   },
   {
     path: 'chats/:id',
     canActivate: [authGuard, userGuard],
-    loadComponent: () => import('./features/chat/chat.component').then((component) => component.ChatComponent),
+    loadComponent: () => import('./features/chat/chat-detail/chat-detail.component').then((component) => component.ChatDetailComponent),
     title: 'Conversación | MusicMatch',
   },
   {

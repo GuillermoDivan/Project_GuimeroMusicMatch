@@ -1,6 +1,6 @@
 package com.guimero.musicmatch.infrastructure.controllers;
 
-import com.guimero.musicmatch.application.services.AdminInvitationService;
+import com.guimero.musicmatch.application.helpers.account.AdminInvitationService;
 import com.guimero.musicmatch.domain.dtos.AdminInvitationRequest;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;

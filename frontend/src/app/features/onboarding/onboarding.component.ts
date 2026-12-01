@@ -1,15 +1,15 @@
 import { Component, DestroyRef, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
-import { withinView } from '../../core/auth/within-view';
+import { withinView } from '../../core/auth/utils/within-view';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { finalize } from 'rxjs';
-import { AuthApiService } from '../../core/auth/auth-api.service';
-import { apiMessage, authErrorMessage } from '../../core/auth/auth-error';
-import { SessionService } from '../../core/auth/session.service';
-import { SessionLifecycleService } from '../../core/auth/session-lifecycle.service';
-import { PreferencesApiService } from '../../core/api/preferences-api.service';
-import { UserApiService } from '../../core/api/user-api.service';
+import { AuthApiService } from '../../core/auth/api/auth-api.service';
+import { apiMessage, authErrorMessage } from '../../core/auth/errors/auth-error';
+import { SessionService } from '../../core/auth/session/session.service';
+import { SessionLifecycleService } from '../../core/auth/session/session-lifecycle.service';
+import { PreferencesApiService } from '../../core/api/user/preferences-api.service';
+import { UserApiService } from '../../core/api/user/user-api.service';
 import { CompatibilityPercentage } from '../../core/models/compatibility-percentage';
 import { Distance } from '../../core/models/distance';
 import { Gender } from '../../core/models/gender';
@@ -18,7 +18,7 @@ import { MatchPreferencesRequest } from '../../core/models/match-preferences-req
 import { SocialBattery } from '../../core/models/social-battery';
 import { UserProfile } from '../../core/models/user-profile';
 import { UserUpdateRequest } from '../../core/models/user-update-request';
-import { spotifyAuthorizationUrl } from '../../core/auth/spotify-authorization-url';
+import { spotifyAuthorizationUrl } from '../../core/auth/spotify/spotify-authorization-url';
 import { BrandComponent } from '../../shared/brand/brand.component';
 import { profileImageUrl } from '../../core/models/profile-image';
 import { LocationControlComponent } from '../../shared/location/location-control.component';
@@ -171,7 +171,7 @@ export class OnboardingComponent implements OnInit {
 
   protected savePreferences(): void {
     if (!this.preferencesKnown()) {
-      this.errorMessage.set('No se pudieron cargar tus preferencias. Vuelve a abrir el onboarding para reintentar.');
+      this.errorMessage.set('No se pudieron cargar tus preferencias. Vuelve a primeros pasos para reintentar.');
       return;
     }
     if (!this.validPreferenceSelection()) {

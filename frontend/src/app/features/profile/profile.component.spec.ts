@@ -2,14 +2,14 @@ import { provideHttpClient, withXhr } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { SessionService } from '../../core/auth/session.service';
+import { SessionService } from '../../core/auth/session/session.service';
 import { appEnvironment } from '../../core/config/app-environment';
 import { preferences, user } from '../../core/models/integration-fixtures.spec-helper';
 import { profileImageUrl } from '../../core/models/profile-image';
 import { ProfileComponent } from './profile.component';
 import { Subject } from 'rxjs';
-import { UserApiService } from '../../core/api/user-api.service';
-import { AuthApiService } from '../../core/auth/auth-api.service';
+import { UserApiService } from '../../core/api/user/user-api.service';
+import { AuthApiService } from '../../core/auth/api/auth-api.service';
 
 describe('ProfileComponent preferencias/blocked/imagen/sesión', () => {
   let http: HttpTestingController;
@@ -32,6 +32,13 @@ describe('ProfileComponent preferencias/blocked/imagen/sesión', () => {
     blockedStatus === 200 ? blocked.flush([]) : blocked.flush({}, { status: blockedStatus, statusText: 'Error' });
     fixture.detectChanges(); return fixture;
   };
+  it('ofrece un control de imagen etiquetado en español sin texto nativo visible', () => {
+    const fixture = open();
+    const input = fixture.nativeElement.querySelector('input[type=file]') as HTMLInputElement;
+    expect(input.getAttribute('aria-label')).toBe('Seleccionar imagen');
+    expect(input.classList.contains('file-input')).toBe(true);
+    expect(fixture.nativeElement.textContent).toContain('Seleccionar imagen');
+  });
   it.each([403, 500, 0])('GET preferences %s prevents blind POST and distinguishes blocked error from empty', status => {
     const fixture = open(status, 500); const component = fixture.componentInstance;
     component['savePreferences'](); http.expectNone(request => request.method === 'POST');

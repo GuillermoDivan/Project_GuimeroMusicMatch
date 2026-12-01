@@ -1,26 +1,30 @@
 import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { takeUntil } from 'rxjs';
-import { LocationApiService } from '../../core/api/location-api.service';
+import { LocationApiService } from '../../core/api/location/location-api.service';
 import { LocationStatus } from '../../core/models/location-status';
-import { GeolocationService } from '../../core/api/geolocation.service';
-import { SessionService } from '../../core/auth/session.service';
+import { GeolocationService } from '../../core/api/location/geolocation.service';
+import { SessionService } from '../../core/auth/session/session.service';
 
 @Component({
   selector: 'app-location-control',
+  imports: [DatePipe],
   template: `<section aria-labelledby="location-title">
     <h2 id="location-title">Ubicación privada</h2>
-    <p>Sólo para nuevos matches: ambos radios deben cumplirse. Guardamos únicamente el último punto,
-      redondeado a cuatro decimales, durante 30 días (720 horas). Lo borramos al retirar, caducar o
-      desactivar tu cuenta. No mostramos coordenadas ni distancia exacta a otras personas.
-      Las relaciones existentes no cambian. Sin seguimiento continuo; puedes no consentir.</p>
+    <p class="location-description">Tu ubicación es privada y solo se usa con tu permiso para encontrar nuevos matches.
+      No compartimos tus coordenadas ni la distancia exacta. Tus matches anteriores se conservan;
+      los nuevos pueden variar según tu ubicación y preferencias.</p>
     <p role="status">{{ statusText() }}</p>
-    @if (status()?.available) { <p>Vigente hasta {{ status()?.expiresAt }}</p> }
+    @if (status()?.available) { <p>Vigente hasta {{ status()?.expiresAt | date:'dd/MM/yyyy, HH:mm' }}</p> }
     @if (error()) { <p role="alert">{{ error() }}</p> }
-    <button type="button" (click)="load()" [disabled]="busy()">Consultar estado</button>
-    <button type="button" (click)="capture()" [disabled]="busy()">{{ status()?.available ? 'Consentir y actualizar ubicación' : 'Consentir y usar mi ubicación para nuevos matches' }}</button>
-    <button type="button" (click)="revoke()">Retirar y eliminar ubicación</button>
+    <div class="location-actions">
+      <button class="location-button location-button--secondary" type="button" (click)="load()" [disabled]="busy()">Consultar estado</button>
+      <button class="location-button location-button--primary" type="button" (click)="capture()" [disabled]="busy()">{{ status()?.available ? 'Consentir y actualizar ubicación' : 'Consentir y usar mi ubicación para nuevos matches' }}</button>
+      <button class="location-button location-button--remove" type="button" (click)="revoke()">Retirar y eliminar ubicación</button>
+    </div>
   </section>`,
+  styleUrl: './location-control.component.scss',
 })
 export class LocationControlComponent {
   private readonly api = inject(LocationApiService);
@@ -31,7 +35,7 @@ export class LocationControlComponent {
   private readonly generation = this.session.generation();
   private operation = 0;
   protected readonly status = signal<LocationStatus | null>(null);
-  protected readonly statusText = signal('Estado sin consultar. No se captura ubicación al abrir esta vista.');
+  protected readonly statusText = signal('Estado sin consultar.');
   protected readonly error = signal('');
   protected readonly busy = signal(false);
 

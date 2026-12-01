@@ -1,6 +1,6 @@
 import { Component, OnInit, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { SessionService } from '../../../core/auth/session.service';
+import { SessionService } from '../../../core/auth/session/session.service';
 import { BrandComponent } from '../../../shared/brand/brand.component';
 
 const CALLBACK_ERRORS: Record<string, string> = {
@@ -40,7 +40,9 @@ export class CallbackComponent implements OnInit {
     const params = new URLSearchParams(fragment);
     const error = params.get('error');
     if (error) {
-      this.showError(CALLBACK_ERRORS[error] ?? `No se pudo conectar Spotify (${error}).`);
+      this.showError(Object.hasOwn(CALLBACK_ERRORS, error)
+        ? CALLBACK_ERRORS[error]
+        : 'No se pudo conectar Spotify. Inténtalo de nuevo.');
       return;
     }
 

@@ -1,6 +1,6 @@
 package com.guimero.musicmatch.application.demo;
 
-import com.guimero.musicmatch.application.events.SpotifyProfileSynchronizedEvent;
+import com.guimero.musicmatch.infrastructure.events.SpotifyProfileSynchronizedEvent;
 import com.guimero.musicmatch.domain.entities.Artist;
 import com.guimero.musicmatch.domain.entities.User;
 import com.guimero.musicmatch.domain.repositories.ArtistRepository;

@@ -35,7 +35,7 @@ class ErrorManagerTest {
 
     @Test
     void methodNotAllowedPreservesProtocolHeaders() {
-        var response = manager.unexpected(new HttpRequestMethodNotSupportedException("POST", new String[]{"GET"}), request);
+        var response = manager.unexpected(new HttpRequestMethodNotSupportedException("POST", java.util.List.of("GET")), request);
         assertEquals(HttpStatus.METHOD_NOT_ALLOWED, response.getStatusCode());
         assertTrue(response.getHeaders().getAllow().contains(org.springframework.http.HttpMethod.GET));
         assertFalse(response.getBody().message().contains("POST"));

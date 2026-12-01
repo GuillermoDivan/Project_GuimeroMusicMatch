@@ -1,8 +1,9 @@
 import { Component, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
-import { AuthApiService } from '../../../core/auth/auth-api.service';
+import { AuthApiService } from '../../../core/auth/api/auth-api.service';
 import { AuthShellComponent } from '../../../shared/auth-shell/auth-shell.component';
 
 @Component({
@@ -45,7 +46,11 @@ export class ResetPasswordComponent {
       .subscribe({
         next: () =>
           void this.router.navigate(['/auth/login'], { queryParams: { passwordReset: true } }),
-        error: () => this.errorMessage.set('El enlace no es válido o ya venció.'),
+        error: (error: unknown) => this.errorMessage.set(
+          error instanceof HttpErrorResponse && error.status === 400
+            ? 'No pudimos cambiar la contraseña. Revisa los datos y el enlace.'
+            : 'No pudimos cambiar la contraseña en este momento. Inténtalo de nuevo más tarde.',
+        ),
       });
   }
 }

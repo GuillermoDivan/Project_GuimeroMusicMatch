@@ -1,6 +1,6 @@
 package com.guimero.musicmatch.infrastructure.controllers;
 
-import com.guimero.musicmatch.application.services.PasswordRecoveryService;
+import com.guimero.musicmatch.application.helpers.account.PasswordRecoveryService;
 import com.guimero.musicmatch.domain.dtos.PasswordResetConfirmRequest;
 import com.guimero.musicmatch.domain.dtos.PasswordResetRequest;
 import jakarta.servlet.http.HttpServletRequest;

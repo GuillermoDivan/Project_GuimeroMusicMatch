@@ -1,5 +1,11 @@
 package com.guimero.musicmatch.application.implementations;
 
+import com.guimero.musicmatch.domain.entities.enums.Distance;
+import com.guimero.musicmatch.domain.entities.enums.UserRole;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
+import org.springframework.security.access.AccessDeniedException;
+
 import com.guimero.musicmatch.domain.dtos.mappers.MatchPreferencesMapper;
 import com.guimero.musicmatch.domain.dtos.matchpreferences.*;
 import com.guimero.musicmatch.domain.entities.MatchPreferences;
@@ -19,7 +25,7 @@ public class MatchPreferencesServiceImpl implements MatchPreferencesService {
     private final MatchPreferencesRepository matchPreferencesRepository;
     private final MatchPreferencesMapper matchPreferencesMapper;
     private final UserRepository users;
-    private final jakarta.persistence.EntityManager entityManager;
+    private final EntityManager entityManager;
 
     @Override
     @Transactional
@@ -104,14 +110,14 @@ public class MatchPreferencesServiceImpl implements MatchPreferencesService {
         }
     }
 
-    private void requireDistance(com.guimero.musicmatch.domain.entities.enums.Distance distance) {
+    private void requireDistance(Distance distance) {
         if (distance == null) throw new GeographyRequiredException("DISTANCE_REQUIRED");
     }
 
     private void lockActiveUser(Long id) {
         var user = users.lockById(id).orElseThrow(() -> new UserNotFoundException(id));
-        entityManager.refresh(user, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
-        if (!user.isActive() || user.getRole() != com.guimero.musicmatch.domain.entities.enums.UserRole.USER)
-            throw new org.springframework.security.access.AccessDeniedException("Acceso denegado.");
+        entityManager.refresh(user, LockModeType.PESSIMISTIC_WRITE);
+        if (!user.isActive() || user.getRole() != UserRole.USER)
+            throw new AccessDeniedException("Acceso denegado.");
     }
 }

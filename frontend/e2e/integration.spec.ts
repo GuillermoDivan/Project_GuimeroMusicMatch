@@ -107,9 +107,9 @@ test('invitación simulada rechazada/usada/vencida y carrera conserva login expl
     await page.getByLabel('Nombre').fill('Admin Simulado');
     await page.getByLabel('Contraseña', { exact: true }).fill('password123');
     await page.getByLabel('Repite la contraseña').fill('password123');
-    await page.getByRole('button', { name: 'Crear cuenta ADMIN' }).click();
+    await page.getByRole('button', { name: 'Crear cuenta administrativa' }).click();
     if (index++ === 2) await expect(page).toHaveURL(/auth\/login\?adminCreated=true/);
-    else await expect(page.getByRole('alert')).toContainText('La invitación no es válida');
+    else await expect(page.getByRole('alert')).toContainText('No pudimos aceptar la invitación. Revisa los datos y el enlace.');
     expect(await page.evaluate(() => localStorage.getItem('musicmatch.session'))).toBeNull();
   }
   // Carrera del doble, no prueba de concurrencia/persistencia backend032.
@@ -148,7 +148,7 @@ test('onboarding completo crea preferencias404, actualiza existentes, resuelve a
   await expect(page.getByAltText('Vista previa del avatar')).toHaveAttribute('src', 'https://example.test/avatar.svg');
   await page.getByRole('button', { name: 'Avatar', exact: true }).click();
   await page.locator('input[type=file]').setInputFiles({ name: 'invalid.txt', mimeType: 'text/plain', buffer: Buffer.from('invalid') });
-  await expect(page.getByRole('alert')).toContainText('Imagen inválida');
+  await expect(page.getByRole('alert')).toContainText('No se pudo guardar la imagen.');
   await page.locator('input[type=file]').setInputFiles({ name: 'valid.png', mimeType: 'image/png', buffer: Buffer.from('simulated-image') });
   await expect(page.getByAltText('Vista previa del avatar')).toHaveAttribute('src', `${api}/media/profile-images/simulated.png`);
   await page.getByRole('button', { name: 'Continuar con preferencias' }).click();
@@ -178,7 +178,7 @@ test('más20matches: Page, detalle/chat posterior y errores visibles de generaci
   await page.route(`${api}/matches/21`, route => route.request().method() === 'DELETE' ? route.fulfill({ status: 403, contentType: 'application/json', body: '{}' }) : route.fulfill({ contentType: 'application/json', body: JSON.stringify(match(21)) }));
   await json(page, '**/users/7/ban/21', {}, 500);
   await page.goto('/matches');
-  await expect(page.getByRole('alert')).toContainText('Generación rechazada');
+  await expect(page.getByRole('alert')).toContainText('No pudimos generar matches. Puedes reintentar.');
   await expect(page.locator('article')).toHaveCount(20);
   failed = false; await page.getByRole('button', { name: 'Actualizar matches' }).click(); await expect(page.getByRole('alert')).toHaveCount(0);
   await page.getByRole('button', { name: 'Siguientes' }).click(); await expect(page.getByText('Página 2 de 2')).toBeVisible();
@@ -436,7 +436,8 @@ test('MC041 contenido de perfil y error reflejado permanece texto; URL ejecutabl
   await json(page, '**/users/id/7', user());
   await json(page, '**/preferences/id/7', { message: text }, 500);
   await page.goto('/onboarding');
-  await expect(page.getByRole('alert')).toHaveText(text);
+  await expect(page.getByRole('alert')).toHaveText('No se pudieron cargar tus preferencias.');
+  await expect(page.getByRole('alert')).not.toContainText(text);
   await expect(page.locator('[data-muma041]')).toHaveCount(0);
 });
 

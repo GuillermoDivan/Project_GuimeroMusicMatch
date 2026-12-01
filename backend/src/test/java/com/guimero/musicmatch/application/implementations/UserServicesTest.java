@@ -1,5 +1,11 @@
 package com.guimero.musicmatch.application.implementations;
 
+import com.guimero.musicmatch.application.helpers.location.LocationService;
+import jakarta.persistence.EntityManager;
+import org.junit.jupiter.api.BeforeEach;
+import org.mockito.ArgumentMatchers;
+import org.mockito.Mockito;
+
 import com.guimero.musicmatch.domain.dtos.ArtistDto;
 import com.guimero.musicmatch.domain.dtos.GenreDto;
 import com.guimero.musicmatch.domain.dtos.mappers.ArtistMapper;
@@ -57,14 +63,14 @@ class UserServicesTest {
     @Mock ChatRepository chatRepository;
     @Mock MatchPreferencesRepository matchPreferencesRepository;
     @Mock PasswordEncoder passwordEncoder;
-    @Mock com.guimero.musicmatch.application.services.LocationService locations;
-    @Mock jakarta.persistence.EntityManager entityManager;
+    @Mock LocationService locations;
+    @Mock EntityManager entityManager;
     @InjectMocks UserProfileServiceImpl profileService;
     @InjectMocks UserAccountServiceImpl accountService;
     @InjectMocks UserRelationshipServiceImpl relationshipService;
 
-    @org.junit.jupiter.api.BeforeEach void accountLockFixture() {
-        org.mockito.Mockito.lenient().when(userRepository.lockById(org.mockito.ArgumentMatchers.anyLong()))
+    @BeforeEach void accountLockFixture() {
+        Mockito.lenient().when(userRepository.lockById(ArgumentMatchers.anyLong()))
             .thenAnswer(invocation -> userRepository.findById(invocation.getArgument(0)));
     }
 
@@ -148,7 +154,7 @@ class UserServicesTest {
         assertEquals(false, match.getActiveBeforeUserDeactivation());
         assertEquals(true, chat.getActive());
         assertEquals(true, preferences.isActive());
-        verify(chatRepository, org.mockito.Mockito.times(2)).save(chat);
+        verify(chatRepository, Mockito.times(2)).save(chat);
     }
 
     @Test
@@ -242,7 +248,7 @@ class UserServicesTest {
 
         match.setActive(true);
         assertEquals(true, relationshipService.banUser(1L, 4L));
-        verify(matchRepository, org.mockito.Mockito.times(1)).save(match);
+        verify(matchRepository, Mockito.times(1)).save(match);
 
         when(userRepository.existsById(2L)).thenReturn(true);
         when(userRepository.findById(2L)).thenReturn(Optional.of(other));

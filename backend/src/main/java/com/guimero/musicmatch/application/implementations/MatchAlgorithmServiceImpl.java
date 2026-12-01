@@ -1,5 +1,13 @@
 package com.guimero.musicmatch.application.implementations;
 
+import com.guimero.musicmatch.application.helpers.location.GeographicPairService;
+import com.guimero.musicmatch.application.helpers.location.LocationCleanup;
+import com.guimero.musicmatch.application.helpers.location.LocationService;
+import com.guimero.musicmatch.domain.repositories.MatchPreferencesRepository;
+import com.guimero.musicmatch.infrastructure.errors.GeographyRequiredException;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.guimero.musicmatch.domain.dtos.match.MatchCreateDto;
 import com.guimero.musicmatch.domain.dtos.match.MatchReadDto;
 import com.guimero.musicmatch.domain.entities.AlgorithmResult;
@@ -18,21 +26,21 @@ public class MatchAlgorithmServiceImpl implements MatchAlgorithmService {
 
     public final UserRepository userRepository;
     public final MatchService matchService;
-    private final com.guimero.musicmatch.application.services.LocationService locations;
-    private final com.guimero.musicmatch.application.services.LocationCleanup cleanup;
-    private final com.guimero.musicmatch.application.services.GeographicPairService pairs;
-    private final com.guimero.musicmatch.domain.repositories.MatchPreferencesRepository preferences;
+    private final LocationService locations;
+    private final LocationCleanup cleanup;
+    private final GeographicPairService pairs;
+    private final MatchPreferencesRepository preferences;
 
     @Override
-    @org.springframework.transaction.annotation.Transactional(propagation = org.springframework.transaction.annotation.Propagation.NEVER)
+    @Transactional(propagation = Propagation.NEVER)
     public List<MatchReadDto> generateAlgorithm(Long userId) {
         cleanup.requireReady();
         var preference = preferences.findByUserId(userId).orElse(null);
         if (preference == null || preference.getDistance() == null) {
-            throw new com.guimero.musicmatch.infrastructure.errors.GeographyRequiredException("DISTANCE_REQUIRED");
+            throw new GeographyRequiredException("DISTANCE_REQUIRED");
         }
         if (!locations.get(userId).status().available()) {
-            throw new com.guimero.musicmatch.infrastructure.errors.GeographyRequiredException("LOCATION_REQUIRED");
+            throw new GeographyRequiredException("LOCATION_REQUIRED");
         }
         List<MatchReadDto> result = new ArrayList<>();
         List<AlgorithmResult> algorithmResults = userRepository.generateAlgorithm(userId);

@@ -3,13 +3,13 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter, Router } from '@angular/router';
 import { Subject, defer, of } from 'rxjs';
-import { MatchingApiService } from '../../core/api/matching-api.service';
-import { SessionService } from '../../core/auth/session.service';
+import { MatchingApiService } from '../../core/api/matching/matching-api.service';
+import { SessionService } from '../../core/auth/session/session.service';
 import { appEnvironment } from '../../core/config/app-environment';
 import { match, page, user } from '../../core/models/integration-fixtures.spec-helper';
-import { MatchesComponent } from './matches.component';
-import { MatchDetailComponent } from './match-detail.component';
-import { compatibilityLabel } from './compatibility-label';
+import { MatchListComponent } from './match-list/match-list.component';
+import { MatchDetailComponent } from './match-detail/match-detail.component';
+import { compatibilityLabel } from './shared/compatibility-label';
 
 describe('Matching integración cliente Page/errores', () => {
   let http: HttpTestingController;
@@ -23,7 +23,7 @@ describe('Matching integración cliente Page/errores', () => {
   afterEach(() => { http.verify(); vi.restoreAllMocks(); });
   const list = (number = 0) => http.expectOne(`${base}/matches/users/7?page=${number}&size=20&sort=dateOfMatch,desc`);
   it('retains >20 matches and page metadata, returns to0, respects borders and later links', () => {
-    const fixture = TestBed.createComponent(MatchesComponent); fixture.detectChanges();
+    const fixture = TestBed.createComponent(MatchListComponent); fixture.detectChanges();
     const component = fixture.componentInstance;
     http.expectOne(`${base}/generatematches/7`).flush([]);
     const first = page(Array.from({ length: 20 }, (_, i) => match(i + 1)), 0, 21);
@@ -42,19 +42,20 @@ describe('Matching integración cliente Page/errores', () => {
     expect([50, 55, 71, 81, 91].map(score => component['compatibilityLabel'](score))).toEqual(['No desafinan', 'Notas similares', 'Buenos acordes', 'Ritmo perfecto', 'Melodías gemelas']);
   });
   it.each([403, 500, 0])('generation error %s is not empty success, retry clears old notice', status => {
-    const fixture = TestBed.createComponent(MatchesComponent); fixture.detectChanges();
+    const fixture = TestBed.createComponent(MatchListComponent); fixture.detectChanges();
     const component = fixture.componentInstance;
     const generate = http.expectOne(`${base}/generatematches/7`);
     status ? generate.flush({ message: 'Generación rechazada' }, { status, statusText: 'Error' }) : generate.error(new ProgressEvent('error'));
     list().flush(page(status === 403 ? [] : [match()])); fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('Generación rechazada'.slice(0, status ? undefined : 0));
+    expect(fixture.nativeElement.textContent).toContain('No pudimos generar matches. Puedes reintentar.');
+    expect(fixture.nativeElement.textContent).not.toContain('Generación rechazada');
     expect(component['generationError']()).not.toBe('');
     expect(component['notice']()).toBe('');
     component['refresh'](true); http.expectOne(`${base}/generatematches/7`).flush([]); list().flush(page([match()]));
     expect(component['generationError']()).toBe('');
   });
   it('cancels old pages and retries failed page without mislabelling old results', () => {
-    const fixture = TestBed.createComponent(MatchesComponent); fixture.detectChanges();
+    const fixture = TestBed.createComponent(MatchListComponent); fixture.detectChanges();
     const component = fixture.componentInstance;
     http.expectOne(`${base}/generatematches/7`).flush([]);
     const old = list(); component['refresh'](); expect(old.cancelled).toBe(true);
@@ -101,7 +102,7 @@ describe('Matching integración cliente Page/errores', () => {
   }
 
   it('lista y detalle consumen directamente la misma clasificación y muestran sus bordes', () => {
-    const listFixture = TestBed.createComponent(MatchesComponent); listFixture.detectChanges();
+    const listFixture = TestBed.createComponent(MatchListComponent); listFixture.detectChanges();
     http.expectOne(`${base}/generatematches/7`).flush([]); list().flush(page([match()]));
     const detailFixture = TestBed.createComponent(MatchDetailComponent); detailFixture.detectChanges();
     http.expectOne(`${base}/matches/1`).flush(match());

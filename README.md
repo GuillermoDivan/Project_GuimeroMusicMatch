@@ -19,20 +19,25 @@
 3. **Discover compatible profiles.** Matching uses symmetric Jaccard similarity over distinct artists. Cards show compatibility and lead to a profile or conversation; reciprocal geographic eligibility is separate and does not change the musical score.
 4. **Continue in private.** Open the matched chat, read its paginated history and exchange authenticated real-time messages. Blocking and message reporting are available.
 
-**Observable result:** compatible-profile cards connected to persistent conversations, with delivery/read states. These are application capabilities, not claims about real users or measured business impact. Source: [routes](frontend/src/app/app.routes.ts), [matching SQL](backend/stored_procedures/AlgorithmMatches.sql), [chat UI](frontend/src/app/features/chat/chat.component.ts) and [realtime client](frontend/src/app/core/api/chat-realtime.service.ts).
+**Observable result:** compatible-profile cards connected to persistent conversations, with delivery/read states. These are application capabilities, not claims about real users or measured business impact. Source: [routes](frontend/src/app/app.routes.ts), [matching SQL](backend/stored_procedures/AlgorithmMatches.sql), [chat UI](frontend/src/app/features/chat/chat-detail/chat-detail.component.ts) and [realtime client](frontend/src/app/core/api/chat/chat-realtime.service.ts).
 
 ### Screenshots
 
-Real Angular screens connected to the local Spring/MySQL API, captured in an isolated headless browser. All profiles, artist records and messages are fictional; avatars are the application's default SVG and location is an emulated sensor reading after the consent button. The linked-Spotify fixture state was seeded locally: these images do **not** demonstrate live Spotify OAuth/synchronization or human GPS. The current UI is in Spanish; captions and this documentation are bilingual.
+Angular screens captured with example profiles and simulated API and chat responses. Artist names are used as musical examples; compatibility scores and location status are illustrative. No live Spotify, GPS or backend connection is represented in these images.
 
-![Discovery screen with two fictional profiles, default avatars and artist-based compatibility scores.](docs/images/musicmatch-discovery.png)
-*Discovery — real match generation and listing from fictional artist/preferences data and emulated locations; percentages belong only to this fixture.*
+[Watch the application walkthrough](docs/musicmatch-demo.webm) (about 74 seconds). It shows local sign-in, profile setup and preferences, discovery, a compatible profile, conversation, profile settings and report moderation. Profiles, sign-in, API and chat responses are simulated; it does not demonstrate live Spotify, GPS, email delivery or backend persistence.
 
-![Private chat with Luna, a fictional profile, showing four fictional messages and their delivery states.](docs/images/musicmatch-chat.png)
-*Conversation — two separate signed-in browser contexts exchanged these messages through the real authenticated STOMP channel; history was persisted by the API.*
+![Discovery screen with two profiles and their shared musical tastes.](docs/images/musicmatch-discovery.png)
+*Discovery — explore people with musical tastes in common.*
 
-![Profile screen showing the private-location controls, fictional personal information and connection preferences.](docs/images/musicmatch-profile.png)
-*Profile — existing editing and preference controls, default avatar and explicitly consented emulated location. No real person's location or photograph is shown.*
+![Private conversation with Lucía about favorite music.](docs/images/musicmatch-chat.png)
+*Conversation — a chat that starts with a shared artist.*
+
+![Profile screen with personal details, private location and connection preferences.](docs/images/musicmatch-profile.png)
+*Profile — choose what to share and how you would like to connect.*
+
+![Moderation screen with a sample report and its status in Spanish.](docs/images/musicmatch-moderation.png)
+*Moderation — review reports and their status.*
 
 ### Technology and source map
 
@@ -41,9 +46,9 @@ Real Angular screens connected to the local Spring/MySQL API, captured in an iso
 | Backend | Java 26 · Spring Boot 4.1.1 · Maven Wrapper · JPA/MySQL | [pom.xml](backend/pom.xml), [application settings](backend/src/main/resources/application.properties) |
 | Frontend | Angular 22.2.3 · TypeScript 6.0.3 · RxJS ~7.8.0 · STOMP client ^7.3.0 | [package.json](frontend/package.json), [routes](frontend/src/app/app.routes.ts) |
 | Local tooling | Node ^24.22.0 · npm 11.11.0 | [engines/package manager](frontend/package.json), [.nvmrc](frontend/.nvmrc) |
-| Account and Spotify boundary | Local JWT sessions; explicit Spotify linking and provider calls handled by the backend | [Spotify account service](backend/src/main/java/com/guimero/musicmatch/application/services/SpotifyAccountService.java), [link-intent service](backend/src/main/java/com/guimero/musicmatch/application/security/SpotifyLinkIntentService.java) |
+| Account and Spotify boundary | Local JWT sessions; explicit Spotify linking and provider calls handled by the backend | [Spotify account service](backend/src/main/java/com/guimero/musicmatch/application/helpers/spotify/SpotifyAccountService.java), [link-intent service](backend/src/main/java/com/guimero/musicmatch/infrastructure/security/SpotifyLinkIntentService.java) |
 | Discovery | Distinct-artist Jaccard, reciprocal geographic eligibility, match/chat persistence | [SQL](backend/stored_procedures/AlgorithmMatches.sql), [generation service](backend/src/main/java/com/guimero/musicmatch/application/implementations/MatchAlgorithmServiceImpl.java) |
-| Conversations | Paginated REST history and JWT-authenticated, membership-checked STOMP | [WebSocket configuration](backend/src/main/java/com/guimero/musicmatch/application/configurations/WebSocketConfig.java), [realtime client](frontend/src/app/core/api/chat-realtime.service.ts) |
+| Conversations | Paginated REST history and JWT-authenticated, membership-checked STOMP | [WebSocket configuration](backend/src/main/java/com/guimero/musicmatch/infrastructure/configurations/WebSocketConfig.java), [realtime client](frontend/src/app/core/api/chat/chat-realtime.service.ts) |
 | Verification sources | Spring Boot/Security Test, H2 and scoped JaCoCo 80% gates; Vitest and simulated-API Playwright E2E | [backend build configuration](backend/pom.xml), [backend tests](backend/src/test/java/com/guimero/musicmatch), [frontend scripts](frontend/package.json), [E2E sources](frontend/e2e) |
 
 The backend separates domain, application and infrastructure; Angular separates core, shared and feature areas. These flows show the scope of the current evolution without asserting an absolute complexity ranking against its starting point. Test tools and thresholds describe repository configuration, not a fresh test-run result.
@@ -81,7 +86,7 @@ MusicMatch connects people through shared musical tastes and provides private co
 ### Private location and new matches
 Reception, expiry checks and cleanup use the database's UTC clock, also used by SQL matching; browser and application-host clocks cannot extend or delay that validity window. Each precheck commits before candidate selection, then each eligible pair and its chat commit atomically. If a later pair fails, generation reports an error while previously committed relationships remain available; retrying does not duplicate them.
 
-Onboarding and profile offer an explicit consent button for a single browser location reading, never background tracking. Only the latest point, rounded by the server to four decimal places, is stored for 30 days (720 hours). Revoking location or deactivating the account deletes it; expired points stop being eligible immediately and are deleted by a 60-second cleanup cycle, with recovery cleanup at startup. Infrastructure backups/binlogs are outside this active-store deletion guarantee. Coordinates and exact distances are not published. Use HTTPS outside localhost; a browser position is not proof of physical presence.
+The first steps and profile screens offer an explicit consent button for a single browser location reading, never background tracking. Only the latest point, rounded by the server to four decimal places, is stored for 30 days (720 hours). Revoking location or deactivating the account deletes it; expired points stop being eligible immediately and are deleted by a 60-second cleanup cycle, with recovery cleanup at startup. Infrastructure backups/binlogs are outside this active-store deletion guarantee. Coordinates and exact distances are not published. Use HTTPS outside localhost; a browser position is not proof of physical presence.
 
 New matches require both users' current locations and inclusive maximum radii: **MUY_CERCA 5 km, CERCA 25 km, LEJOS 100 km, MUY_LEJOS 500 km**. Both radii must hold. Missing locations or radii block new generation with an actionable profile message; existing matches and conversations remain unchanged. Four-decimal quantization can affect eligibility near a boundary; musical Jaccard scores are unchanged.
 
@@ -136,20 +141,25 @@ Backend verification uses H2 and JaCoCo 0.8.15 with 80% minimum instruction, lin
 3. **Descubre perfiles compatibles.** El matching utiliza Jaccard simétrico sobre artistas distintos. Las tarjetas muestran compatibilidad y llevan al perfil o a la conversación; la elegibilidad geográfica recíproca es separada y no cambia la puntuación musical.
 4. **Continúa en privado.** Abre el chat del match, consulta el historial paginado e intercambia mensajes autenticados en tiempo real. Hay bloqueo y reporte de mensajes.
 
-**Resultado observable:** tarjetas de perfiles compatibles conectadas a conversaciones persistentes, con estados de entrega/lectura. Son capacidades de la aplicación, no afirmaciones sobre usuarios reales o impacto comercial medido. Fuentes: [rutas](frontend/src/app/app.routes.ts), [SQL de matching](backend/stored_procedures/AlgorithmMatches.sql), [UI de chat](frontend/src/app/features/chat/chat.component.ts) y [cliente en tiempo real](frontend/src/app/core/api/chat-realtime.service.ts).
+**Resultado observable:** tarjetas de perfiles compatibles conectadas a conversaciones persistentes, con estados de entrega/lectura. Son capacidades de la aplicación, no afirmaciones sobre usuarios reales o impacto comercial medido. Fuentes: [rutas](frontend/src/app/app.routes.ts), [SQL de matching](backend/stored_procedures/AlgorithmMatches.sql), [UI de chat](frontend/src/app/features/chat/chat-detail/chat-detail.component.ts) y [cliente en tiempo real](frontend/src/app/core/api/chat/chat-realtime.service.ts).
 
 ### Capturas
 
-Pantallas reales de Angular conectadas a la API local Spring/MySQL, capturadas en un navegador headless aislado. Todos los perfiles, registros de artistas y mensajes son ficticios; los avatares son el SVG por defecto de la aplicación y la ubicación procede de un sensor emulado tras el botón de consentimiento. El estado de vinculación Spotify del fixture se cargó localmente: estas imágenes **no** demuestran OAuth/sincronización Spotify en vivo ni GPS humano. La UI actual está en español; las leyendas y esta documentación son bilingües.
+Pantallas de Angular capturadas con perfiles de ejemplo y respuestas simuladas de API y chat. Los artistas son ejemplos musicales; los porcentajes y el estado de ubicación son ilustrativos. Las imágenes no representan conexiones reales con Spotify, GPS ni backend.
 
-![Descubrimiento con dos perfiles ficticios, avatares por defecto y puntuaciones de compatibilidad por artistas.](docs/images/musicmatch-discovery.png)
-*Descubrimiento — generación y listado reales de matches con artistas/preferencias ficticios y ubicaciones emuladas; los porcentajes pertenecen únicamente a este fixture.*
+[Ver el recorrido de la aplicación](docs/musicmatch-demo.webm) (aproximadamente 74 segundos). Muestra el acceso local, los primeros pasos y preferencias, el descubrimiento, un perfil compatible, una conversación, la configuración del perfil y la moderación de reportes. Los perfiles, el acceso y las respuestas de API y chat son simulados; no demuestra Spotify, GPS, entrega de correos ni persistencia de backend reales.
 
-![Chat privado con Luna, perfil ficticio, con cuatro mensajes inventados y sus estados de entrega.](docs/images/musicmatch-chat.png)
-*Conversación — dos contextos de navegador autenticados por separado intercambiaron estos mensajes mediante el canal STOMP real; la API persistió el historial.*
+![Descubrimiento con dos perfiles y sus gustos musicales compartidos.](docs/images/musicmatch-discovery.png)
+*Descubrimiento — conoce personas con gustos musicales en común.*
 
-![Perfil con controles de ubicación privada, información personal ficticia y preferencias de conexión.](docs/images/musicmatch-profile.png)
-*Perfil — controles existentes de edición y preferencias, avatar por defecto y ubicación emulada consentida explícitamente. No se muestra la ubicación ni la fotografía de ninguna persona real.*
+![Conversación privada con Lucía sobre música favorita.](docs/images/musicmatch-chat.png)
+*Conversación — una charla que empieza con un artista compartido.*
+
+![Perfil con datos personales, ubicación privada y preferencias de conexión.](docs/images/musicmatch-profile.png)
+*Perfil — elige qué compartir y cómo te gustaría conectar.*
+
+![Pantalla de moderación con un reporte de ejemplo y su estado en español.](docs/images/musicmatch-moderation.png)
+*Moderación — consulta los reportes y su estado.*
 
 ### Tecnologías y mapa de fuentes
 
@@ -158,9 +168,9 @@ Pantallas reales de Angular conectadas a la API local Spring/MySQL, capturadas e
 | Backend | Java 26 · Spring Boot 4.1.1 · Maven Wrapper · JPA/MySQL | [pom.xml](backend/pom.xml), [configuración de aplicación](backend/src/main/resources/application.properties) |
 | Frontend | Angular 22.2.3 · TypeScript 6.0.3 · RxJS ~7.8.0 · cliente STOMP ^7.3.0 | [package.json](frontend/package.json), [rutas](frontend/src/app/app.routes.ts) |
 | Herramientas locales | Node ^24.22.0 · npm 11.11.0 | [engines/gestor de paquetes](frontend/package.json), [.nvmrc](frontend/.nvmrc) |
-| Cuentas y frontera Spotify | Sesiones JWT locales; vinculación explícita y llamadas al proveedor gestionadas por el backend | [servicio de cuentas Spotify](backend/src/main/java/com/guimero/musicmatch/application/services/SpotifyAccountService.java), [intención de vinculación](backend/src/main/java/com/guimero/musicmatch/application/security/SpotifyLinkIntentService.java) |
+| Cuentas y frontera Spotify | Sesiones JWT locales; vinculación explícita y llamadas al proveedor gestionadas por el backend | [servicio de cuentas Spotify](backend/src/main/java/com/guimero/musicmatch/application/helpers/spotify/SpotifyAccountService.java), [intención de vinculación](backend/src/main/java/com/guimero/musicmatch/infrastructure/security/SpotifyLinkIntentService.java) |
 | Descubrimiento | Jaccard por artistas distintos, elegibilidad geográfica recíproca y persistencia de match/chat | [SQL](backend/stored_procedures/AlgorithmMatches.sql), [servicio de generación](backend/src/main/java/com/guimero/musicmatch/application/implementations/MatchAlgorithmServiceImpl.java) |
-| Conversaciones | Historial REST paginado y STOMP autenticado con JWT y control de membresía | [configuración WebSocket](backend/src/main/java/com/guimero/musicmatch/application/configurations/WebSocketConfig.java), [cliente en tiempo real](frontend/src/app/core/api/chat-realtime.service.ts) |
+| Conversaciones | Historial REST paginado y STOMP autenticado con JWT y control de membresía | [configuración WebSocket](backend/src/main/java/com/guimero/musicmatch/infrastructure/configurations/WebSocketConfig.java), [cliente en tiempo real](frontend/src/app/core/api/chat/chat-realtime.service.ts) |
 | Fuentes de verificación | Spring Boot/Security Test, H2 y gates JaCoCo 80% delimitados; Vitest y E2E Playwright con APIs simuladas | [configuración de build backend](backend/pom.xml), [tests backend](backend/src/test/java/com/guimero/musicmatch), [scripts frontend](frontend/package.json), [fuentes E2E](frontend/e2e) |
 
 El backend separa dominio, aplicación e infraestructura; Angular separa core, shared y features. Estos flujos muestran el alcance de la evolución actual sin afirmar una superioridad absoluta de complejidad sobre el punto de partida. Herramientas y umbrales de pruebas describen configuración del repositorio, no el resultado de una ejecución nueva.
@@ -198,7 +208,7 @@ MusicMatch conecta personas por sus gustos musicales y ofrece conversaciones pri
 ### Ubicación privada y nuevos matches
 Recepción, vigencia y limpieza usan el reloj UTC de la base, el mismo del matching SQL; ni el reloj del navegador ni el del host de aplicación prolongan o retrasan esa ventana. El precheck confirma antes de seleccionar candidatos y cada par elegible confirma junto a su chat de forma atómica. Si falla un par posterior, la generación informa un error pero conserva las relaciones ya confirmadas; reintentar no las duplica.
 
-Onboarding y perfil ofrecen un botón de consentimiento explícito para una sola lectura del navegador, nunca seguimiento continuo. Se guarda únicamente el último punto, redondeado por servidor a cuatro decimales, durante 30 días (720 horas). Retirar ubicación o desactivar cuenta lo borra; al caducar deja de ser elegible inmediatamente y se elimina en el siguiente ciclo de limpieza de 60 segundos, con limpieza de recuperación al arrancar. El borrado del almacén activo no garantiza borrado de backups/binlogs de infraestructura. No se publican coordenadas ni distancias exactas. Usar HTTPS fuera de localhost; la lectura del navegador no prueba presencia física.
+Las pantallas de primeros pasos y perfil ofrecen un botón de consentimiento explícito para una sola lectura del navegador, nunca seguimiento continuo. Se guarda únicamente el último punto, redondeado por servidor a cuatro decimales, durante 30 días (720 horas). Retirar ubicación o desactivar cuenta lo borra; al caducar deja de ser elegible inmediatamente y se elimina en el siguiente ciclo de limpieza de 60 segundos, con limpieza de recuperación al arrancar. El borrado del almacén activo no garantiza borrado de backups/binlogs de infraestructura. No se publican coordenadas ni distancias exactas. Usar HTTPS fuera de localhost; la lectura del navegador no prueba presencia física.
 
 Los nuevos matches requieren ubicación vigente y un radio máximo inclusivo para ambas personas: **MUY_CERCA 5 km, CERCA 25 km, LEJOS 100 km, MUY_LEJOS 500 km**. Deben cumplirse ambos radios. Sin ubicación o radio se pide corregir el perfil, sin generar ni alterar matches/conversaciones existentes. La cuantización a cuatro decimales puede afectar bordes; no cambia la puntuación musical Jaccard.
 

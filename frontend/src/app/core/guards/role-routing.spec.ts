@@ -2,7 +2,7 @@ import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router, Routes } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { SessionService } from '../auth/session.service';
+import { SessionService } from '../auth/session/session.service';
 import { authGuard } from './auth.guard';
 import { adminGuard } from './admin.guard';
 import { guestGuard } from './guest.guard';

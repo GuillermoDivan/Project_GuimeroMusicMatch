@@ -1,6 +1,6 @@
 package com.guimero.musicmatch;
 
-import com.guimero.musicmatch.application.validations.JwtService;
+import com.guimero.musicmatch.infrastructure.auth.JwtService;
 import com.guimero.musicmatch.domain.entities.Chat;
 import com.guimero.musicmatch.domain.entities.Match;
 import com.guimero.musicmatch.domain.entities.User;

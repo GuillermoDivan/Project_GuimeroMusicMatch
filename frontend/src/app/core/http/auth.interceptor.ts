@@ -1,8 +1,8 @@
 import { HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { catchError, switchMap, throwError } from 'rxjs';
-import { SessionLifecycleService } from '../auth/session-lifecycle.service';
-import { SessionService } from '../auth/session.service';
+import { SessionLifecycleService } from '../auth/session/session-lifecycle.service';
+import { SessionService } from '../auth/session/session.service';
 import { appEnvironment } from '../config/app-environment';
 
 export const authInterceptor: HttpInterceptorFn = (request, next) => {

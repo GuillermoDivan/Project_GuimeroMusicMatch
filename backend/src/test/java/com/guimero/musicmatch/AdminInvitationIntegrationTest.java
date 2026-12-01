@@ -1,6 +1,11 @@
 package com.guimero.musicmatch;
 
-import com.guimero.musicmatch.application.validations.JwtService;
+import java.time.Duration;
+import java.util.Locale;
+import java.util.stream.IntStream;
+import org.mockito.ArgumentCaptor;
+
+import com.guimero.musicmatch.infrastructure.auth.JwtService;
 import com.guimero.musicmatch.domain.entities.AdminInvitation;
 import com.guimero.musicmatch.domain.entities.User;
 import com.guimero.musicmatch.domain.entities.enums.UserRole;
@@ -70,7 +75,7 @@ class AdminInvitationIntegrationTest {
         assertEquals(503, response.statusCode());
         var error = json.readTree(response.body());
         assertEquals(503, error.get("status").asInt());
-        assertEquals("/admin/invitations", error.get("path").asString());
+        assertTrue(error.get("path").isNull());
         assertFalse(response.body().contains(email));
         assertFalse(response.body().contains("private transport detail"));
         assertFalse(invitations.existsByInvitedEmailIgnoreCaseAndUsedAtIsNull(email));
@@ -97,8 +102,8 @@ class AdminInvitationIntegrationTest {
         String email = uniqueEmail();
         String old = UUID.randomUUID().toString();
         invitation(issuer, email, old);
-        var captured = org.mockito.ArgumentCaptor.forClass(SimpleMailMessage.class);
-        assertEquals(202, invite(issuer, email.toUpperCase(java.util.Locale.ROOT)).statusCode());
+        var captured = ArgumentCaptor.forClass(SimpleMailMessage.class);
+        assertEquals(202, invite(issuer, email.toUpperCase(Locale.ROOT)).statusCode());
         verify(mail).send(captured.capture());
         String body = captured.getValue().getText();
         assertNotNull(body);
@@ -107,7 +112,7 @@ class AdminInvitationIntegrationTest {
         var stored = invitations.findAll().stream().filter(i -> i.getInvitedEmail().equals(email)).findFirst().orElseThrow();
         assertEquals(hash(token), stored.getTokenHash());
         assertNotEquals(token, stored.getTokenHash());
-        assertEquals(24, java.time.Duration.between(stored.getCreatedAt(), stored.getExpiresAt()).toHours());
+        assertEquals(24, Duration.between(stored.getCreatedAt(), stored.getExpiresAt()).toHours());
         assertEquals(400, accept(old).statusCode());
         var response = accept(token);
         assertEquals(204, response.statusCode());
@@ -133,7 +138,7 @@ class AdminInvitationIntegrationTest {
         CountDownLatch ready = new CountDownLatch(2);
         CountDownLatch start = new CountDownLatch(1);
         try (var executor = Executors.newFixedThreadPool(2)) {
-            var calls = java.util.stream.IntStream.range(0, 2).mapToObj(i -> executor.submit(() -> {
+            var calls = IntStream.range(0, 2).mapToObj(i -> executor.submit(() -> {
                 ready.countDown();
                 assertTrue(start.await(10, TimeUnit.SECONDS));
                 return accept(token).statusCode();

@@ -62,6 +62,16 @@ describe('AdminReportsComponent — fase D', () => {
   });
   afterEach(() => http.verify());
 
+  it('presenta estados en español y conserva los valores de la API', () => {
+    http.expectOne(reportsUrl()).flush(reports());
+    render();
+    const options = Array.from(fixture.nativeElement.querySelectorAll('select option')) as HTMLOptionElement[];
+    expect(options.map(option => [option.value, option.textContent?.trim()])).toEqual([
+      ['PENDING', 'Pendiente'], ['IN_REVIEW', 'En revisión'],
+      ['DISMISSED', 'Descartado'], ['ACTIONED', 'Con medidas tomadas'],
+    ]);
+  });
+
   it('reproduce la brecha anterior: permite alcanzar más de 20 reportes, volver y respetar límites/orden', () => {
     expect(text()).toContain('Cargando reportes...');
     component['moveReports'](1);

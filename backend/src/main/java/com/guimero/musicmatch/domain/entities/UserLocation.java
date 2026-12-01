@@ -1,12 +1,14 @@
 package com.guimero.musicmatch.domain.entities;
 
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-/** Último punto privado. Sin relación navegable desde User ni toString sensible. */
 @Entity
 @Table(name = "user_locations")
 @Getter
@@ -20,10 +22,9 @@ public class UserLocation {
     private User owner;
     @Column(nullable = false, precision = 7, scale = 4) private BigDecimal latitude;
     @Column(nullable = false, precision = 7, scale = 4) private BigDecimal longitude;
-    // Este recurso usa exclusivamente LocalDateTime en UTC (no la zona del host).
-    @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.LOCAL_DATE_TIME)
+    @JdbcTypeCode(SqlTypes.LOCAL_DATE_TIME)
     @Column(nullable = false) private LocalDateTime receivedAt;
-    @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.LOCAL_DATE_TIME)
+    @JdbcTypeCode(SqlTypes.LOCAL_DATE_TIME)
     @Column(nullable = false) private LocalDateTime expiresAt;
 
     public UserLocation(Long userId, BigDecimal latitude, BigDecimal longitude, LocalDateTime receivedAt) {

@@ -196,19 +196,18 @@
 		<configuration>
 			<includes>
 				<include>com/guimero/musicmatch/application/implementations/**</include>
-				<include>com/guimero/musicmatch/application/services/**</include>
-				<include>com/guimero/musicmatch/application/validations/**</include>
-				<include>com/guimero/musicmatch/application/filters/**</include>
-				<include>com/guimero/musicmatch/application/security/**</include>
+				<include>com/guimero/musicmatch/application/helpers/**</include>
+				<include>com/guimero/musicmatch/infrastructure/auth/**</include>
+				<include>com/guimero/musicmatch/infrastructure/auth/filters/**</include>
+				<include>com/guimero/musicmatch/infrastructure/security/**</include>
 			</includes>
 			<excludes>
-				<exclude>com/guimero/musicmatch/application/configurations/**</exclude>
-				<exclude>com/guimero/musicmatch/application/security/SecurityConfiguration*</exclude>
-				<exclude>com/guimero/musicmatch/application/security/SpotifyAuthorizationRequestResolver*</exclude>
-				<exclude>com/guimero/musicmatch/application/security/SpotifyOAuthSuccessHandler*</exclude>
-				<exclude>com/guimero/musicmatch/application/security/SpotifyLinkIntentService*</exclude>
+				<exclude>com/guimero/musicmatch/infrastructure/configurations/**</exclude>
+				<exclude>com/guimero/musicmatch/infrastructure/security/SecurityConfiguration*</exclude>
+				<exclude>com/guimero/musicmatch/infrastructure/security/SpotifyAuthorizationRequestResolver*</exclude>
+				<exclude>com/guimero/musicmatch/infrastructure/security/SpotifyOAuthSuccessHandler*</exclude>
+				<exclude>com/guimero/musicmatch/infrastructure/security/SpotifyLinkIntentService*</exclude>
 				<exclude>com/guimero/musicmatch/domain/**</exclude>
-				<exclude>com/guimero/musicmatch/infrastructure/**</exclude>
 			</excludes>
 		</configuration>
 		<executions>

@@ -1,5 +1,7 @@
 package com.guimero.musicmatch.domain.repositories;
 
+import org.springframework.transaction.annotation.Transactional;
+
 import com.guimero.musicmatch.domain.entities.AlgorithmResult;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.ParameterMode;
@@ -14,7 +16,7 @@ public class UserRepositoryImpl implements UserRepositoryCustom {
     private EntityManager entityManager;
 
     @Override
-    @org.springframework.transaction.annotation.Transactional(readOnly = true)
+    @Transactional(readOnly = true)
     @SuppressWarnings("unchecked")
     public List<AlgorithmResult> generateAlgorithm(Long loggedUserId) {
         StoredProcedureQuery procedure = entityManager.createStoredProcedureQuery("generateAlgorithm");

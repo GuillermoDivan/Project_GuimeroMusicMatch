@@ -1,6 +1,6 @@
 package com.guimero.musicmatch.application.implementations;
 
-import com.guimero.musicmatch.application.validations.ResourceIds;
+import com.guimero.musicmatch.infrastructure.auth.ResourceIds;
 
 import com.guimero.musicmatch.domain.dtos.chat.ChatCreateDto;
 import com.guimero.musicmatch.domain.dtos.mappers.MatchMapper;

@@ -1,6 +1,11 @@
 package com.guimero.musicmatch.application.implementations;
 
-import com.guimero.musicmatch.application.services.MessageRateLimiter;
+import com.guimero.musicmatch.domain.entities.enums.MessageDeliveryStatus;
+import java.util.List;
+import org.junit.jupiter.api.Assertions;
+import org.mockito.Mockito;
+
+import com.guimero.musicmatch.application.helpers.chat.MessageRateLimiter;
 import com.guimero.musicmatch.domain.dtos.message.MessageReadDto;
 import com.guimero.musicmatch.domain.dtos.message.MessageSendDto;
 import com.guimero.musicmatch.domain.dtos.mappers.MessageMapper;
@@ -112,13 +117,13 @@ class MessageServiceImplTest {
         PageRequest pageRequest = PageRequest.of(0, 2);
         when(chatRepository.findById(4L)).thenReturn(Optional.of(chat));
         when(messageRepository.findByChat_ChatId(any(), any()))
-                .thenReturn(new PageImpl<>(java.util.List.of(second, first), pageRequest, 2));
+                .thenReturn(new PageImpl<>(List.of(second, first), pageRequest, 2));
         when(messageMapper.convertMessageToRead(first)).thenReturn(firstDto);
         when(messageMapper.convertMessageToRead(second)).thenReturn(secondDto);
 
         Page<MessageReadDto> result = service.findByChatId(4L, pageRequest);
 
-        assertEquals(java.util.List.of(firstDto, secondDto), result.getContent());
+        assertEquals(List.of(firstDto, secondDto), result.getContent());
     }
 
     @Test
@@ -126,22 +131,22 @@ class MessageServiceImplTest {
         User reader = user(1L, "reader@example.com");
         Chat chat = chat(4L, reader, user(2L, "other@example.com"));
         Message message = message(8L, chat, "hello");
-        message.setDeliveryStatus(com.guimero.musicmatch.domain.entities.enums.MessageDeliveryStatus.SENT);
+        message.setDeliveryStatus(MessageDeliveryStatus.SENT);
         MessageReadDto expected = new MessageReadDto(8L, 4L, 1L, "hello", null,
-                com.guimero.musicmatch.domain.entities.enums.MessageDeliveryStatus.DELIVERED, null, null);
+                MessageDeliveryStatus.DELIVERED, null, null);
         when(chatRepository.findById(4L)).thenReturn(Optional.of(chat));
         when(userRepository.findByEmailIgnoreCase("reader@example.com")).thenReturn(Optional.of(reader));
         when(messageRepository.findById(8L)).thenReturn(Optional.of(message));
         when(messageMapper.convertMessageToRead(message)).thenReturn(expected);
 
         assertEquals(expected, service.markDelivered(4L, 8L, "reader@example.com"));
-        assertEquals(com.guimero.musicmatch.domain.entities.enums.MessageDeliveryStatus.DELIVERED,
+        assertEquals(MessageDeliveryStatus.DELIVERED,
                 message.getDeliveryStatus());
         verify(messageRepository).save(message);
 
-        message.setDeliveryStatus(com.guimero.musicmatch.domain.entities.enums.MessageDeliveryStatus.DELIVERED);
+        message.setDeliveryStatus(MessageDeliveryStatus.DELIVERED);
         service.markDelivered(4L, 8L, "reader@example.com");
-        verify(messageRepository, org.mockito.Mockito.times(1)).save(message);
+        verify(messageRepository, Mockito.times(1)).save(message);
     }
 
     @Test
@@ -166,13 +171,13 @@ class MessageServiceImplTest {
         when(chatRepository.findById(4L)).thenReturn(Optional.of(chat));
         when(userRepository.findByEmailIgnoreCase("reader@example.com")).thenReturn(Optional.of(reader));
         when(messageRepository.findByChatAndAuthorNotAndReadAtIsNull(chat, reader))
-                .thenReturn(java.util.List.of(message));
+                .thenReturn(List.of(message));
 
         service.markRead(4L, "reader@example.com");
 
-        assertEquals(com.guimero.musicmatch.domain.entities.enums.MessageDeliveryStatus.READ,
+        assertEquals(MessageDeliveryStatus.READ,
                 message.getDeliveryStatus());
-        org.junit.jupiter.api.Assertions.assertNotNull(message.getReadAt());
+        Assertions.assertNotNull(message.getReadAt());
     }
 
     @Test
@@ -183,10 +188,10 @@ class MessageServiceImplTest {
         MessageReadDto dto = new MessageReadDto(8L, 4L, 1L, "hello", null, null, null, null);
         when(chatRepository.findById(4L)).thenReturn(Optional.of(chat));
         when(messageRepository.findByChat_ChatId(any(), any()))
-                .thenReturn(new PageImpl<>(java.util.List.of(message), pageRequest, 1));
+                .thenReturn(new PageImpl<>(List.of(message), pageRequest, 1));
         when(messageMapper.convertMessageToRead(message)).thenReturn(dto);
 
-        assertEquals(java.util.List.of(dto), service.findByChatIdForAudit(4L, pageRequest).getContent());
+        assertEquals(List.of(dto), service.findByChatIdForAudit(4L, pageRequest).getContent());
         when(chatRepository.findById(5L)).thenReturn(Optional.empty());
         assertThrows(ChatNotFoundException.class, () -> service.findByChatIdForAudit(5L, pageRequest));
     }

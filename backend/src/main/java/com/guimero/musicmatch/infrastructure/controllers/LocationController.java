@@ -1,9 +1,9 @@
 package com.guimero.musicmatch.infrastructure.controllers;
 
-import com.guimero.musicmatch.application.services.LocationCleanup;
-import com.guimero.musicmatch.application.services.LocationInput;
-import com.guimero.musicmatch.application.services.LocationResult;
-import com.guimero.musicmatch.application.services.LocationService;
+import com.guimero.musicmatch.application.helpers.location.LocationCleanup;
+import com.guimero.musicmatch.application.helpers.location.LocationInput;
+import com.guimero.musicmatch.application.helpers.location.LocationResult;
+import com.guimero.musicmatch.application.helpers.location.LocationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.*;
 import org.springframework.security.access.prepost.PreAuthorize;

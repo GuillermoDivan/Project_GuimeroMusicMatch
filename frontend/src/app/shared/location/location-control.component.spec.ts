@@ -2,9 +2,9 @@ import { HttpHeaders, HttpResponse, provideHttpClient, withXhr } from '@angular/
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { LocationControlComponent } from './location-control.component';
-import { SessionService } from '../../core/auth/session.service';
-import { GeolocationService } from '../../core/api/geolocation.service';
-import { LocationApiService } from '../../core/api/location-api.service';
+import { SessionService } from '../../core/auth/session/session.service';
+import { GeolocationService } from '../../core/api/location/geolocation.service';
+import { LocationApiService } from '../../core/api/location/location-api.service';
 import { LocationStatus } from '../../core/models/location-status';
 import { appEnvironment } from '../../core/config/app-environment';
 import { Subject } from 'rxjs';
@@ -41,6 +41,8 @@ describe('Ubicación consentida: sensor simulado, sin GPS real', () => {
     expect(put.request.body).toEqual({ latitude: 12.345678, longitude: -76.543219, consent: true });
     expect(c['status']()?.available).toBe(false); put.flush(present); f.detectChanges();
     expect(c['status']()).toEqual(present); expect(c['busy']()).toBe(false);
+    expect(f.nativeElement.textContent).toMatch(/Vigente hasta \d{2}\/\d{2}\/\d{4}, \d{2}:\d{2}/);
+    expect(f.nativeElement.textContent).not.toContain(present.expiresAt);
     expect(f.nativeElement.textContent).not.toContain('12.345678');
     expect(localStorage.getItem('musicmatch.session')).not.toContain('latitude');
     expect(sessionStorage.length).toBe(0);

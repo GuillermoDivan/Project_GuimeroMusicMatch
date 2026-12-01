@@ -21,14 +21,16 @@
           <p><strong>Mensaje:</strong> {{ report.messageContent }}</p>
           <p><strong>Motivo:</strong> {{ report.reason }}</p>
           <small>{{ report.date | date:'dd/MM/yyyy HH:mm' }}</small>
-          <label>Estado
-            <select [value]="report.status" [disabled]="updating()[report.reportedMessageId]" (change)="update(report, $event)">
-              @for (status of statuses; track status) { <option [value]="status">{{ status }}</option> }
-            </select>
-          </label>
+          <div class="report-actions">
+            <label>Estado
+              <select [value]="report.status" [disabled]="updating()[report.reportedMessageId]" (change)="update(report, $event)">
+                @for (status of statuses; track status) { <option [value]="status">{{ statusLabels[status] }}</option> }
+              </select>
+            </label>
+            <button class="history-button" type="button" (click)="history(report)">Ver historial</button>
+          </div>
           @if (updating()[report.reportedMessageId]) { <p role="status">Actualizando estado...</p> }
           @if (updateErrors()[report.reportedMessageId]; as error) { <p role="alert">{{ error }}</p> }
-          <button type="button" (click)="history(report)">Ver historial</button>
         </article>
       } @empty { <p>No hay reportes.</p> }
       @if (page.totalPages > 0) {

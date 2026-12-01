@@ -1,5 +1,9 @@
 package com.guimero.musicmatch;
 
+import java.io.IOException;
+import java.io.OutputStream;
+import java.util.Objects;
+
 import java.nio.file.Path;
 import java.util.Locale;
 import java.util.Set;
@@ -44,7 +48,7 @@ public final class LocalMySqlPreflight implements ApplicationContextInitializer<
                 new IllegalStateException("Configuración datasource ausente antes de Hikari/JPA"));
         if (!url.equals(configured.getUrl()) || !"root".equals(configured.getUsername())
             || !"com.mysql.cj.jdbc.Driver".equals(configured.getDriverClassName())
-            || !java.util.Objects.equals(System.getenv("MUSICMATCH_MYSQL031_PASSWORD"), configured.getPassword())) {
+            || !Objects.equals(System.getenv("MUSICMATCH_MYSQL031_PASSWORD"), configured.getPassword())) {
             throw new IllegalStateException("Datasource efectivo no coincide con el destino opt-in");
         }
         String manifest = System.getenv("MUSICMATCH_MYSQL036_MANIFEST");
@@ -57,12 +61,12 @@ public final class LocalMySqlPreflight implements ApplicationContextInitializer<
                 "-File", Path.of("src/test/scripts/verify-local-mysql.ps1").toAbsolutePath().toString(),
                 "-ValidateOnly", "-Manifest", manifest).redirectErrorStream(true).start();
             // No volcar metadata/configuración/credenciales a los logs del contexto.
-            process.getInputStream().transferTo(java.io.OutputStream.nullOutputStream());
+            process.getInputStream().transferTo(OutputStream.nullOutputStream());
             if (process.waitFor() != 0) throw new IllegalStateException("Identidad MySQL rechazada antes de Spring/JPA");
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new IllegalStateException("Preflight MySQL interrumpido", e);
-        } catch (java.io.IOException e) {
+        } catch (IOException e) {
             throw new IllegalStateException("No se pudo ejecutar el preflight MySQL", e);
         }
     }

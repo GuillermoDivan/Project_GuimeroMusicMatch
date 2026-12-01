@@ -2,9 +2,9 @@ import { Component, inject, signal, ChangeDetectionStrategy } from '@angular/cor
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
-import { AuthApiService } from '../../../core/auth/auth-api.service';
-import { authErrorMessage } from '../../../core/auth/auth-error';
-import { SessionService } from '../../../core/auth/session.service';
+import { AuthApiService } from '../../../core/auth/api/auth-api.service';
+import { authErrorMessage } from '../../../core/auth/errors/auth-error';
+import { SessionService } from '../../../core/auth/session/session.service';
 import { appEnvironment } from '../../../core/config/app-environment';
 import { AuthShellComponent } from '../../../shared/auth-shell/auth-shell.component';
 

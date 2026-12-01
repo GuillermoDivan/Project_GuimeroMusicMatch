@@ -2,13 +2,13 @@ import { provideHttpClient, withXhr, HttpErrorResponse } from '@angular/common/h
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { SessionService } from '../../core/auth/session.service';
+import { SessionService } from '../../core/auth/session/session.service';
 import { appEnvironment } from '../../core/config/app-environment';
 import { preferences, user } from '../../core/models/integration-fixtures.spec-helper';
 import { OnboardingComponent } from './onboarding.component';
 import { Subject } from 'rxjs';
-import { PreferencesApiService } from '../../core/api/preferences-api.service';
-import { AuthApiService } from '../../core/auth/auth-api.service';
+import { PreferencesApiService } from '../../core/api/user/preferences-api.service';
+import { AuthApiService } from '../../core/auth/api/auth-api.service';
 
 describe('OnboardingComponent recorrido cliente', () => {
   let http: HttpTestingController;
@@ -30,6 +30,12 @@ describe('OnboardingComponent recorrido cliente', () => {
     fixture.detectChanges();
     return fixture;
   };
+  it('presenta el selector de imagen con etiqueta española accesible', () => {
+    const fixture = open();
+    const input = fixture.nativeElement.querySelector('input[type=file]') as HTMLInputElement;
+    expect(input.getAttribute('aria-label')).toBe('Seleccionar imagen');
+    expect(fixture.nativeElement.textContent).toContain('Seleccionar imagen');
+  });
   it.each([404, 200])('saves full profile and %s preferences with default/frontend/media/absolute preview', status => {
     const fixture = open(status); const component = fixture.componentInstance;
     expect(component['imageUrl']('/default-avatar.svg')).toBe('/default-avatar.svg');
@@ -59,7 +65,7 @@ describe('OnboardingComponent recorrido cliente', () => {
     expect(component['errorMessage']()).toContain('rango de edad');
     component['preferencesForm'].patchValue({ minAge: 18 }); component['savePreferences']();
     http.expectOne(`${base}/preferences/7`).flush({ message: 'Preferencias rechazadas' }, { status: 403, statusText: 'Error' });
-    expect(component['errorMessage']()).toBe('Preferencias rechazadas');
+    expect(component['errorMessage']()).toBe('No se pudieron guardar tus preferencias.');
     component['profileForm'].controls.name.setValue(''); component['saveProfile'](); http.expectNone(`${base}/users/id/7`);
     component['profileForm'].controls.name.setValue('Ana'); component['saveProfile']();
     http.expectOne(`${base}/users/id/7`).error(new ProgressEvent('error'));

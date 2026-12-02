@@ -2,7 +2,7 @@
 
 ## English
 
-Angular 22.2.3 frontend with TypeScript 6.0.3, RxJS and STOMP client. The user interface is in Spanish. Use Node.js 24.22.0 LTS (`.nvmrc`) and npm 11.11.0; installation enforces the declared engines.
+Angular 22.2.3 frontend with TypeScript 6.0.3, RxJS and STOMP client. The user interface is in Spanish. Use Node.js 24.22.0 LTS (`.nvmrc`) and npm 11.11.0; installation enforces the declared engines. The [local verification guide](../docs/local-verification.md) selects and verifies Node and npm separately for the current shell.
 
 Run `npm ci`, `npm start` and `npm run build` from this directory. Frontend: `http://localhost:4200`; backend: `http://localhost:8080`. Tests: `npm test` (Vitest 4.1.12) and `npm run e2e` (Playwright with simulated APIs, without Spotify/SMTP/MySQL). Install the test browser when needed with `npx playwright install chromium`.
 
@@ -27,7 +27,7 @@ Frontend de MusicMatch construido con Angular 22.2.3 y TypeScript 6.0.3. La apli
 ## Requisitos Y Ejecución
 
 - Node.js 24.22.0 LTS, registrado en `.nvmrc`.
-- npm 11.11.0; la instalación exige los engines declarados.
+- npm 11.11.0; la instalación exige los engines declarados. La [guía local](../docs/local-verification.md) permite seleccionar y verificar Node y npm por separado para la consola actual.
 - Backend MusicMatch disponible en `http://localhost:8080`.
 
 ```bash

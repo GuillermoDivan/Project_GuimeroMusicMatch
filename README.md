@@ -110,7 +110,7 @@ Install geographic SQL explicitly in the verified MusicMatch database after Hibe
 - Backend tests use Spring Boot/Security Test, H2 and JaCoCo; frontend tests use Vitest and Playwright with simulated APIs.
 
 ### Local development
-Requirements: JDK 26, Node.js 24.22.0 LTS, npm 11.11.0, MySQL, Spotify OAuth configuration and SMTP configuration for email flows. Configure `backend/.env` using `backend/.env.example`. Set `JAVA_HOME` to JDK 26 for the current shell and verify `java -version` and `mvnw.cmd --version`; Maven rejects other Java major versions. Node is recorded in `frontend/.nvmrc` and npm engines are enforced during installation.
+Requirements: JDK 26, Node.js 24.22.0 LTS, npm 11.11.0, MySQL, Spotify OAuth configuration and SMTP configuration for email flows. Configure `backend/.env` using `backend/.env.example`. Select and verify JDK, Node and npm for the current shell using the [local verification guide](docs/local-verification.md); Node and the npm CLI may be in separate directories. Maven rejects other Java major versions, Node is recorded in `frontend/.nvmrc`, and installation enforces npm engines.
 
 From `backend/`:
 ```powershell
@@ -241,7 +241,7 @@ Instalar SQL geográfico explícitamente en la base MusicMatch verificada despu�
 - Pruebas backend con Spring Boot/Security Test, H2 y JaCoCo; frontend con Vitest y Playwright sobre APIs simuladas.
 
 ### Desarrollo local
-Requisitos: JDK 26, Node.js 24.22.0 LTS, npm 11.11.0, MySQL, configuración Spotify OAuth y SMTP para los flujos de correo. Configurar `backend/.env` usando `backend/.env.example`. Seleccionar JDK 26 mediante `JAVA_HOME` en la consola actual y verificar `java -version` y `mvnw.cmd --version`; Maven rechaza otras versiones mayores de Java. Node queda registrado en `frontend/.nvmrc` y la instalación comprueba los engines de npm.
+Requisitos: JDK 26, Node.js 24.22.0 LTS, npm 11.11.0, MySQL, configuración Spotify OAuth y SMTP para los flujos de correo. Configurar `backend/.env` usando `backend/.env.example`. Seleccionar y verificar JDK, Node y npm para la consola actual según la [guía de verificación local](docs/local-verification.md); Node y el CLI de npm pueden estar en directorios distintos. Maven rechaza otras versiones mayores de Java, Node queda registrado en `frontend/.nvmrc` y la instalación comprueba los engines de npm.
 
 Desde `backend/`:
 ```powershell

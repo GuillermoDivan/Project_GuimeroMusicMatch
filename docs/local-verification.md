@@ -30,18 +30,29 @@ de instalaciones propias (reemplazar los placeholders; no son descargas):
 
 ```powershell
 $savedPath = $env:PATH; $savedJava = $env:JAVA_HOME
-$env:JAVA_HOME = '<directorio-JDK26>'
-$nodeHome = '<directorio-Node24.22.0>'
-$env:PATH = "$env:JAVA_HOME\bin;$nodeHome;$savedPath"
-& "$env:JAVA_HOME\bin\java.exe" -version
-& "$nodeHome\node.exe" --version
-# Entry point oficial, también cuando la distribución no trae npm.cmd:
-$npmCli = Join-Path $nodeHome 'node_modules\npm\bin\npm-cli.js'
-& "$nodeHome\node.exe" "$npmCli" --version
-# Al terminar todos los niveles, incluso tras errores:
+$javaHome = '<directorio-JDK26>'
+$nodeHome = '<directorio-que-contiene-node.exe>'
+$npmCli = '<ruta-al-npm-cli.js-de-npm-11.11.0>'
+# Node y el CLI de npm pueden provenir de directorios distintos.
+$javaVersion = (& "$javaHome\bin\java.exe" -version 2>&1 | Out-String)
+if ($LASTEXITCODE -ne 0 -or $javaVersion -notmatch 'version "26(?:\.|"|-)') { throw 'Selecciona un JDK 26 válido.' }
+$javacVersion = (& "$javaHome\bin\javac.exe" -version 2>&1 | Out-String)
+if ($LASTEXITCODE -ne 0 -or $javacVersion -notmatch 'javac 26(?:\.|\s|-)') { throw 'Selecciona un JDK 26 con compilador.' }
+$nodeVersion = & "$nodeHome\node.exe" --version
+if ($LASTEXITCODE -ne 0 -or $nodeVersion -notmatch '^v24\.(\d+)\.(\d+)$' -or [int]$Matches[1] -lt 22) { throw 'Selecciona Node compatible con ^24.22.0.' }
+$npmVersion = & "$nodeHome\node.exe" "$npmCli" --version
+if ($LASTEXITCODE -ne 0 -or $npmVersion -ne '11.11.0') { throw 'Selecciona el CLI npm 11.11.0.' }
+$env:JAVA_HOME = $javaHome
+$env:PATH = "$javaHome\bin;$nodeHome;$savedPath"
+Write-Output "Node=$nodeVersion npm=$npmVersion; JDK 26 seleccionado para esta consola."
+# Al terminar, ejecuta en esta consola (también si un nivel falló):
 # $env:PATH = $savedPath; $env:JAVA_HOME = $savedJava
 ```
 
+La selección es sólo para esta consola y sus procesos hijos; permanece hasta
+cerrarla o ejecutar manualmente la restauración indicada, incluso si un nivel falla.
+El CLI de npm puede
+estar separado del ejecutable Node; se ejecuta siempre con el Node seleccionado.
 Java debe informar26 (Maven exige [26,27)); Node24.22.0 y npm11.11.0 son las
 versiones de referencia de los manifests. Maven Wrapper fija3.9.5. No cambiar
 engines, packageManager, lockfile o umbrales para resolver un fallo. Si se usa
@@ -61,8 +72,9 @@ Push-Location backend
 $previousOptIn = $env:MUSICMATCH_MYSQL031
 try {
     $env:MUSICMATCH_MYSQL031 = 'false'
-    .\mvnw.cmd --version
-    if ($LASTEXITCODE -ne 0) { throw 'No se pudo verificar Maven/JDK.' }
+    $mavenVersion = .\mvnw.cmd --version
+    $mavenVersion
+    if ($LASTEXITCODE -ne 0 -or ($mavenVersion -join "`n") -notmatch 'Java version:\s*26(?:\.|,|\s)') { throw 'Maven no está usando JDK 26.' }
     .\mvnw.cmd verify
     if ($LASTEXITCODE -ne 0) { throw 'Backend verify falló; revisar target/surefire-reports.' }
 } finally {

@@ -47,8 +47,9 @@ jobs:
           Write-Output "Runner=$env:RUNNER_OS imagen=$env:ImageOS/$env:ImageVersion PowerShell=$($PSVersionTable.PSVersion)"
           if ($PSVersionTable.PSVersion.Major -ne 5 -or $PSVersionTable.PSVersion.Minor -ne 1) { throw 'Se requiere Windows PowerShell 5.1.' }
           Write-Output 'MySQL opt-in/SQL real: NO EJECUTADO. Sin Spotify/SMTP/MySQL reales ni .env operativo.'
-          .\mvnw.cmd --version
-          if ($LASTEXITCODE -ne 0) { throw 'No se pudo verificar Maven/JDK.' }
+          $mavenVersion = .\mvnw.cmd --version
+          $mavenVersion
+          if ($LASTEXITCODE -ne 0 -or ($mavenVersion -join "`n") -notmatch 'Java version:\s*26(?:\.|,|\s)') { throw 'Maven no está usando JDK 26.' }
 
       - name: mvnw.cmd verify (H2 y JaCoCo del scope actual)
         working-directory: backend

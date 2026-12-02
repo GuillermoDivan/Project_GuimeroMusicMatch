@@ -25,13 +25,16 @@
 
 Angular screens captured with example profiles and simulated API and chat responses. Artist names are used as musical examples; compatibility scores and location status are illustrative. No live Spotify, GPS or backend connection is represented in these images.
 
-[Watch the application walkthrough](docs/musicmatch-demo.webm) (about 85 seconds). It shows simulated registration, password recovery and reset, administrator invitation acceptance, local sign-in, profile setup and location consent; discovery, chat, reporting, blocking and unblocking; account deactivation and reactivation; and report moderation. Data, API, location, reactivation link and chat responses are simulated. Live Spotify, GPS, email delivery and backend persistence are not demonstrated.
+[Watch the application walkthrough](docs/musicmatch-demo.webm) (about 96 seconds). It shows simulated registration, password recovery and reset, administrator invitations, local sign-in and Spotify linking; image selection, profile and preference editing; location status, consent and withdrawal; discovery, closing a match, chat with delivery/read states, reporting, blocking and unblocking; account deactivation and reactivation; and moderation. Data, image upload, Spotify authorization, API, location, reactivation link and chat responses are simulated. Live Spotify, GPS, email delivery and backend persistence are not demonstrated.
 
 ![Local registration form.](docs/images/musicmatch-registration.png)
 *Registration — create a local profile.*
 
 ![Profile setup with image choices and example details.](docs/images/musicmatch-onboarding.png)
 *First steps — personalize your profile.*
+
+![Spotify linking prompt in first steps.](docs/images/musicmatch-spotify.png)
+*Music — explicitly link Spotify before completing the profile.*
 
 ![Discovery screen with two profiles and their shared musical tastes.](docs/images/musicmatch-discovery.png)
 *Discovery — explore people with musical tastes in common.*
@@ -153,13 +156,16 @@ Backend verification uses H2 and JaCoCo 0.8.15 with 80% minimum instruction, lin
 
 Pantallas de Angular capturadas con perfiles de ejemplo y respuestas simuladas de API y chat. Los artistas son ejemplos musicales; los porcentajes y el estado de ubicación son ilustrativos. Las imágenes no representan conexiones reales con Spotify, GPS ni backend.
 
-[Ver el recorrido de la aplicación](docs/musicmatch-demo.webm) (aproximadamente 85 segundos). Muestra registro, recuperación y cambio de contraseña, aceptación de invitación administrativa, acceso local, primeros pasos y consentimiento de ubicación simulados; descubrimiento, chat, reporte, bloqueo y desbloqueo; desactivación y reactivación de cuenta; y moderación de reportes. Los datos, el enlace de reactivación y las respuestas de API, ubicación y chat son simulados. No muestra Spotify o GPS reales, entrega de correo ni persistencia del backend.
+[Ver el recorrido de la aplicación](docs/musicmatch-demo.webm) (aproximadamente 96 segundos). Muestra registro, recuperación y cambio de contraseña, invitaciones administrativas, acceso local y vinculación de Spotify simulados; selección de imagen y edición de perfil y preferencias; consulta, consentimiento y retirada de ubicación; descubrimiento, cierre de match, chat con estados de entrega y lectura, reporte, bloqueo y desbloqueo; desactivación y reactivación de cuenta; y moderación. Los datos, la carga de imagen, la autorización de Spotify, el enlace de reactivación y las respuestas de API, ubicación y chat son simulados. No muestra Spotify o GPS reales, entrega de correo ni persistencia del backend.
 
 ![Formulario de registro local.](docs/images/musicmatch-registration.png)
 *Registro — crea un perfil local.*
 
 ![Primeros pasos con opciones de imagen y datos de ejemplo.](docs/images/musicmatch-onboarding.png)
 *Primeros pasos — personaliza tu perfil.*
+
+![Pantalla para vincular Spotify durante los primeros pasos.](docs/images/musicmatch-spotify.png)
+*Música — vincula Spotify de forma explícita antes de completar el perfil.*
 
 ![Descubrimiento con dos perfiles y sus gustos musicales compartidos.](docs/images/musicmatch-discovery.png)
 *Descubrimiento — conoce personas con gustos musicales en común.*

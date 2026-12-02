@@ -25,7 +25,13 @@
 
 Angular screens captured with example profiles and simulated API and chat responses. Artist names are used as musical examples; compatibility scores and location status are illustrative. No live Spotify, GPS or backend connection is represented in these images.
 
-[Watch the application walkthrough](docs/musicmatch-demo.webm) (about 74 seconds). It shows local sign-in, profile setup and preferences, discovery, a compatible profile, conversation, profile settings and report moderation. Profiles, sign-in, API and chat responses are simulated; it does not demonstrate live Spotify, GPS, email delivery or backend persistence.
+[Watch the application walkthrough](docs/musicmatch-demo.webm) (about 85 seconds). It shows simulated registration, password recovery and reset, administrator invitation acceptance, local sign-in, profile setup and location consent; discovery, chat, reporting, blocking and unblocking; account deactivation and reactivation; and report moderation. Data, API, location, reactivation link and chat responses are simulated. Live Spotify, GPS, email delivery and backend persistence are not demonstrated.
+
+![Local registration form.](docs/images/musicmatch-registration.png)
+*Registration — create a local profile.*
+
+![Profile setup with image choices and example details.](docs/images/musicmatch-onboarding.png)
+*First steps — personalize your profile.*
 
 ![Discovery screen with two profiles and their shared musical tastes.](docs/images/musicmatch-discovery.png)
 *Discovery — explore people with musical tastes in common.*
@@ -147,7 +153,13 @@ Backend verification uses H2 and JaCoCo 0.8.15 with 80% minimum instruction, lin
 
 Pantallas de Angular capturadas con perfiles de ejemplo y respuestas simuladas de API y chat. Los artistas son ejemplos musicales; los porcentajes y el estado de ubicación son ilustrativos. Las imágenes no representan conexiones reales con Spotify, GPS ni backend.
 
-[Ver el recorrido de la aplicación](docs/musicmatch-demo.webm) (aproximadamente 74 segundos). Muestra el acceso local, los primeros pasos y preferencias, el descubrimiento, un perfil compatible, una conversación, la configuración del perfil y la moderación de reportes. Los perfiles, el acceso y las respuestas de API y chat son simulados; no demuestra Spotify, GPS, entrega de correos ni persistencia de backend reales.
+[Ver el recorrido de la aplicación](docs/musicmatch-demo.webm) (aproximadamente 85 segundos). Muestra registro, recuperación y cambio de contraseña, aceptación de invitación administrativa, acceso local, primeros pasos y consentimiento de ubicación simulados; descubrimiento, chat, reporte, bloqueo y desbloqueo; desactivación y reactivación de cuenta; y moderación de reportes. Los datos, el enlace de reactivación y las respuestas de API, ubicación y chat son simulados. No muestra Spotify o GPS reales, entrega de correo ni persistencia del backend.
+
+![Formulario de registro local.](docs/images/musicmatch-registration.png)
+*Registro — crea un perfil local.*
+
+![Primeros pasos con opciones de imagen y datos de ejemplo.](docs/images/musicmatch-onboarding.png)
+*Primeros pasos — personaliza tu perfil.*
 
 ![Descubrimiento con dos perfiles y sus gustos musicales compartidos.](docs/images/musicmatch-discovery.png)
 *Descubrimiento — conoce personas con gustos musicales en común.*

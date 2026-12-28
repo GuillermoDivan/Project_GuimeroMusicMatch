@@ -6,7 +6,7 @@
 
 **Meet people who share your taste in music.**
 
-[Watch the demo](docs/musicmatch-demo.webm) · [Local setup](docs/local-verification.md#english) · [Architecture](docs/architecture.md#english)
+[Watch the demo](https://youtu.be/lseHFM8hGVA) · [Local setup](docs/local-verification.md#english) · [Architecture](docs/architecture.md#english)
 
 ### Walkthrough
 
@@ -56,7 +56,7 @@ Copyright 2026 GuillermoDivan applies **only to the author's own contributions**
 
 **Conoce personas que comparten tus gustos musicales.**
 
-[Ver la demo](docs/musicmatch-demo.webm) · [Instalación local](docs/local-verification.md#español) · [Arquitectura](docs/architecture.md#español)
+[Ver la demo](https://youtu.be/V6tL8e5voBc) · [Instalación local](docs/local-verification.md#español) · [Arquitectura](docs/architecture.md#español)
 
 ### Recorrido
 

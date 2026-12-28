@@ -1,0 +1,76 @@
+<main class="onboarding-page">
+  <header class="topbar">
+    <app-brand />
+    <button class="logout" type="button" (click)="logout()">Cerrar sesión</button>
+  </header>
+
+  @if (loading()) {
+    <section class="loading-state" aria-live="polite"><span class="pulse"></span><p>Preparando tu frecuencia...</p></section>
+  } @else if (!profile()?.spotifyLinked) {
+    <section class="link-card">
+      <div>
+        <p class="eyebrow">PASO 01 / MÚSICA</p>
+        <h1>Primero necesitamos escuchar tu mundo.</h1>
+        <p>Vincula Spotify para sincronizar tus artistas principales y habilitar el matching. Tus credenciales nunca pasan por MusicMatch.</p>
+        @if (errorMessage()) { <p class="server-error" role="alert">{{ errorMessage() }}</p> }
+        <button class="spotify-button" type="button" (click)="linkSpotify()" [disabled]="linking()">
+          <span class="spotify-icon" aria-hidden="true">♫</span>{{ linking() ? 'Conectando...' : 'Vincular Spotify' }}
+        </button>
+      </div>
+      <div class="link-art" aria-hidden="true"><span>01</span><b>TUS<br>ARTISTAS</b><i></i></div>
+    </section>
+  } @else {
+    <section class="onboarding-layout">
+      <div class="intro-column">
+        <p class="eyebrow">PRIMEROS PASOS · 0{{ step() }} / 02</p>
+        <h1>{{ step() === 1 ? 'Cuéntanos quién está detrás de la lista de reproducción.' : 'Elige qué tipo de conexión quieres encontrar.' }}</h1>
+        <p class="intro">{{ step() === 1 ? 'Tu música ya está sincronizada. Ahora dale contexto a tu perfil.' : 'Estas preferencias orientan tus matches, no son una etiqueta definitiva.' }}</p>
+        <ol class="steps" aria-label="Progreso de los primeros pasos">
+          <li [class.active]="step() === 1"><b>01</b><span>Tu perfil</span></li>
+          <li [class.active]="step() === 2"><b>02</b><span>Tus preferencias</span></li>
+        </ol>
+      </div>
+
+      <div class="form-card">
+        @if (errorMessage()) { <p class="server-error" role="alert">{{ errorMessage() }}</p> }
+        @if (step() === 1) {
+          <form [formGroup]="profileForm" (ngSubmit)="saveProfile()" novalidate>
+            <div class="form-heading"><span>01</span><h2>Perfil personal</h2></div>
+            <div class="avatar-picker">
+              <img [src]="imageUrl(profileForm.controls.photo.value)" alt="Vista previa del avatar" />
+              <div>
+                <span class="field-label">Imagen de perfil</span>
+                <div class="avatar-options">
+                  <button type="button" [class.selected]="avatarChoice() === 'default'" (click)="chooseAvatar('default')">Avatar</button>
+                  <button type="button" [class.selected]="avatarChoice() === 'spotify'" (click)="chooseAvatar('spotify')">Spotify</button>
+                  <button type="button" [class.selected]="avatarChoice() === 'url'" (click)="chooseAvatar('url')">URL</button>
+                  <label class="file-option" [class.selected]="avatarChoice() === 'file'">Seleccionar imagen<input type="file" aria-label="Seleccionar imagen" accept="image/jpeg,image/png,image/webp" (change)="uploadPhoto($event)" [disabled]="uploading()" /></label>
+                </div>
+              </div>
+            </div>
+            @if (avatarChoice() === 'url') { <input class="full-input" type="url" formControlName="photo" placeholder="https://..." aria-label="URL de imagen" /> }
+            <div class="field-grid">
+              <label>Nombre<input type="text" formControlName="name" autocomplete="name" /></label>
+              <label>Fecha de nacimiento<input type="date" formControlName="birthdate" [max]="maxBirthdate" /></label>
+              <label>Género<select formControlName="gender"><option value="" disabled>Selecciona</option><option value="MASCULINO">Masculino</option><option value="FEMENINO">Femenino</option><option value="OTRX">Otro / no binario</option></select></label>
+              <label>Pronombres<input type="text" formControlName="pronouns" placeholder="ella, él, elle" /></label>
+              <label>Disponibilidad social<select formControlName="socialBattery"><option value="AVAILABLE">Disponible</option><option value="AWAY">A ratos</option><option value="BUSY">Poca batería</option></select></label>
+              <label>Canción actual<input type="text" formControlName="currentSong" placeholder="La que no puedes soltar" /></label>
+            </div>
+            <label class="full-label">Descripción<textarea formControlName="description" maxlength="500" placeholder="Una pista sobre ti..."></textarea></label>
+            <button class="primary-button wide" type="submit" [disabled]="saving()">{{ saving() ? 'Guardando...' : 'Continuar con preferencias' }}</button>
+          </form>
+        } @else {
+          <app-location-control />
+          <form [formGroup]="preferencesForm" (ngSubmit)="savePreferences()" novalidate>
+            <div class="form-heading"><span>02</span><h2>Preferencias de match</h2></div>
+            <fieldset><legend>Me interesa conocer</legend><div class="check-grid"><label><input type="checkbox" formControlName="female" /> Mujeres</label><label><input type="checkbox" formControlName="male" /> Hombres</label><label><input type="checkbox" formControlName="other" /> Otras identidades</label></div></fieldset>
+            <div class="field-grid"><label>Edad mínima<input type="number" formControlName="minAge" min="18" max="100" /></label><label>Edad máxima<input type="number" formControlName="maxAge" min="18" max="100" /></label><label>Distancia<select formControlName="distance" required><option value="" disabled>Elige un radio máximo</option><option value="MUY_CERCA">Muy cerca · hasta 5 km</option><option value="CERCA">Cerca · hasta 25 km</option><option value="LEJOS">Lejos · hasta 100 km</option><option value="MUY_LEJOS">Muy lejos · hasta 500 km</option></select></label><label>Compatibilidad mínima<select formControlName="compatibilityPercentage"><option value="NO_DESAFINAN">No desafinan · 40%</option><option value="NOTAS_SIMILARES">Notas similares · 55%</option><option value="BUENOS_ACORDES">Buenos acordes · 71%</option><option value="RITMO_PERFECTO">Ritmo perfecto · 81%</option><option value="MELODIAS_GEMELAS">Melodías gemelas · 91%</option></select></label></div>
+            <fieldset><legend>Estoy buscando</legend><div class="check-grid"><label><input type="checkbox" formControlName="longTermRelationship" /> Algo a largo plazo</label><label><input type="checkbox" formControlName="justFriends" /> Solo amistad</label><label><input type="checkbox" formControlName="rightNow" /> Conexión ahora</label></div></fieldset>
+            <div class="form-actions"><button class="secondary-button" type="button" (click)="step.set(1)">Atrás</button><button class="primary-button" type="submit" [disabled]="saving()">{{ saving() ? 'Guardando...' : 'Ver mis matches' }}</button></div>
+          </form>
+        }
+      </div>
+    </section>
+  }
+</main>

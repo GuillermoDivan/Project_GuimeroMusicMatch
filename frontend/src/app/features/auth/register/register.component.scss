@@ -1,0 +1,5 @@
+.register-card { padding-bottom: 2rem; }
+.avatar-row { display: grid; grid-template-columns: 4.5rem 1fr; align-items: center; gap: 1rem; }
+.avatar-row img { width: 4.5rem; height: 4.5rem; border-radius: 50%; }
+.hint { color: var(--muted-blue); font-size: .72rem; font-weight: 500; }
+@media (max-width: 480px) { .avatar-row { grid-template-columns: 1fr; }.avatar-row img { display: none; } }

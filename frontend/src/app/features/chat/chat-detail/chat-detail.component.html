@@ -1,0 +1,17 @@
+<main class="chat-page">
+  <header><app-brand /><nav><a routerLink="/matches">Volver a matches</a><button type="button" (click)="block()">Bloquear</button></nav></header>
+  @if (errorMessage()) { <p class="server-error" role="status">{{ errorMessage() }}</p> }
+  <p role="status">{{ connectionState() === 'connected' ? 'Chat conectado' : connectionState() === 'reconnecting' ? 'Chat reconectando' : 'Chat no disponible' }}</p>
+  @if (readError()) { <p role="alert">{{ readError() }} <button type="button" (click)="retryRead()">Reintentar lectura</button></p> }
+  @if (loading()) { <p class="loading">Cargando conversación...</p> }
+  @else if (chat(); as conversation) {
+    <section class="chat-card">
+      <div class="conversation-heading"><div class="person"><img [src]="imageUrl((conversation.sender.userId === session.userId() ? conversation.receiver : conversation.sender).photo)" alt="" /><div><p class="eyebrow">CONVERSACIÓN · {{ conversation.chatId }}</p><h1>{{ conversation.sender.userId === session.userId() ? conversation.receiver.name : conversation.sender.name }}</h1></div></div><p class="intro">Una buena charla empieza con una canción.</p></div>
+      <div #historyPanel class="history" aria-live="polite" (scroll)="onHistoryScroll($event)">
+        @if (hasOlder()) { <button class="older" type="button" (click)="loadOlder()" [disabled]="historyLoading()">{{ historyLoading() ? 'Cargando...' : 'Cargar mensajes anteriores' }}</button> }
+         @for (message of messages(); track message.messageId) { <article class="message" [class.mine]="isMine(message)" [class.failed]="message.failed"><p>{{ message.content }}</p><small>{{ message.createdAt | date:'HH:mm' }} · {{ statusLabel(message) }}</small><button type="button" (click)="report(message)" aria-label="Reportar mensaje">Reportar</button></article> } @empty { <p class="muted">La historia está esperando su primera pista.</p> }
+      </div>
+      <form class="composer" (ngSubmit)="send()"><input [(ngModel)]="draft" name="message" maxlength="2000" autocomplete="off" placeholder="Escribe un mensaje..." aria-label="Mensaje" /><button type="submit" [disabled]="!draft.trim() || connectionState() === 'unavailable'">Enviar</button></form>
+    </section>
+  }
+</main>

@@ -1,0 +1,44 @@
+<main class="matches-page">
+  <header class="matches-header">
+    <app-brand />
+    <nav aria-label="Navegación principal"><a class="active" routerLink="/matches">Descubrir</a><a routerLink="/chats">Conversaciones</a><a routerLink="/profile">Mi perfil</a></nav>
+    <a class="profile-dot" routerLink="/profile" aria-label="Abrir perfil">♪</a>
+  </header>
+
+  <section class="matches-intro">
+    <div><p class="eyebrow">DESCUBRIMIENTO · ARTISTAS EN COMÚN</p><h1>Personas en tu misma frecuencia.</h1><p>El listado se genera con tus artistas principales de Spotify y tus preferencias de conexión.</p></div>
+    <button class="refresh-button" type="button" (click)="refresh(true)" [disabled]="generating()">{{ generating() ? 'Buscando...' : 'Actualizar matches' }} <span aria-hidden="true">↗</span></button>
+  </section>
+
+  @if (notice()) { <p class="notice" role="status">{{ notice() }}</p> }
+  @if (generationError()) { <p class="server-error" role="alert">{{ generationError() }}</p> }
+  @if (geographyRequired()) { <a routerLink="/profile">Actualizar ubicación o elegir radio en mi perfil</a> }
+  @if (errorMessage()) { <p class="server-error" role="alert">{{ errorMessage() }} <button type="button" (click)="refresh()">Reintentar lista</button></p> }
+  @if (loading()) {
+    <section class="loading-state" aria-live="polite"><span class="pulse"></span><p>Buscando compatibilidades...</p></section>
+  } @else if (!matches().length && !errorMessage()) {
+    <section class="empty-state"><span class="empty-mark">∅</span><h2>Aún no hay coincidencias.</h2><p>Prueba ampliando tus preferencias o vuelve a generar el listado cuando actualices tu perfil musical.</p><a class="primary-button" routerLink="/onboarding">Revisar preferencias</a></section>
+  } @else {
+    <section class="match-grid" aria-label="Tus matches">
+      @for (match of matches(); track match.matchId) {
+        @let person = other(match);
+        <article class="match-card">
+          <div class="card-image"><img [src]="imageUrl(person.photo)" [alt]="'Foto de ' + (person.name ?? 'tu match')" /><span class="score">{{ match.compatibilityPercentage | number:'1.0-0' }}%</span></div>
+          <div class="card-body">
+            <div class="card-meta"><span>{{ compatibilityLabel(match.compatibilityPercentage) }}</span><small>{{ person.currentSong ? '♪ ' + person.currentSong : 'Perfil musical' }}</small></div>
+            <h2>{{ person.name || 'Sin nombre' }}</h2><p class="age">{{ person.pronouns || 'Identidad por descubrir' }}</p><p class="description">{{ person.description || 'Todavía no agregó una descripción.' }}</p>
+            <div class="artist-row">@for (artist of person.Artists.slice(0, 3); track artist.artistId) { <span>{{ artist.artistName }}</span> }</div>
+            <div class="card-actions"><a class="primary-button" [routerLink]="['/matches', match.matchId]">Ver perfil</a><a class="chat-button" [routerLink]="['/chats', match.chat.chatId]" aria-label="Abrir conversación">♫</a></div>
+          </div>
+        </article>
+      }
+    </section>
+  }
+  @if (page(); as current) {
+    <nav aria-label="Páginas de matches">
+      <button type="button" (click)="move(-1)" [disabled]="loading() || generating() || current.number === 0">Anteriores</button>
+      <span>Página {{ current.totalPages ? current.number + 1 : 0 }} de {{ current.totalPages }}</span>
+      <button type="button" (click)="move(1)" [disabled]="loading() || generating() || current.number + 1 >= current.totalPages">Siguientes</button>
+    </nav>
+  }
+</main>

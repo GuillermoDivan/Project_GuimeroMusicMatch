@@ -1,0 +1,33 @@
+<app-auth-shell>
+  <div class="auth-card">
+    <h2>Entra en tu frecuencia.</h2>
+    <p class="lead">Spotify es la forma más rápida de encontrar personas con tu mismo pulso musical.</p>
+
+    <button class="spotify-button" type="button" (click)="loginWithSpotify()">
+      <span class="spotify-icon" aria-hidden="true">♫</span>
+      Continuar con Spotify
+    </button>
+
+    <div class="separator"><span>O CON TU CUENTA LOCAL</span></div>
+
+    @if (notice()) { <p class="notice" role="status">{{ notice() }}</p> }
+    @if (errorMessage()) { <p class="server-error" role="alert">{{ errorMessage() }}</p> }
+    <form class="auth-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <label>
+        Correo electrónico
+        <input type="email" formControlName="email" autocomplete="email" placeholder="tu@correo.com" [class.invalid]="form.controls.email.touched && form.controls.email.invalid" />
+        @if (form.controls.email.touched && form.controls.email.invalid) { <span class="field-error">Introduce un correo válido.</span> }
+      </label>
+      <label>
+        Contraseña
+        <input type="password" formControlName="password" autocomplete="current-password" placeholder="Tu contraseña" [class.invalid]="form.controls.password.touched && form.controls.password.invalid" />
+        @if (form.controls.password.touched && form.controls.password.invalid) { <span class="field-error">La contraseña es obligatoria.</span> }
+      </label>
+      <p><a routerLink="/auth/forgot-password">¿Olvidaste tu contraseña?</a></p>
+      <button class="primary-button" type="submit" [disabled]="pending()">
+        {{ pending() ? 'Entrando…' : 'Entrar' }}
+      </button>
+    </form>
+    <p class="switch-auth">¿Todavía no tienes cuenta? <a routerLink="/auth/registro">Crea una</a></p>
+  </div>
+</app-auth-shell>

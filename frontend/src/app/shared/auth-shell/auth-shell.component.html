@@ -1,0 +1,22 @@
+<main class="shell" [class.compact]="compact()">
+  <section class="editorial" aria-label="Presentación de MusicMatch">
+    <app-brand />
+    <div class="headline">
+      <p class="eyebrow">TU MÚSICA. TU GENTE.</p>
+      <h1>Hay alguien al otro lado de tus auriculares.</h1>
+      <p class="intro">Conecta por lo que ya escuchas. Sin algoritmos de pose, solo afinidad real.</p>
+    </div>
+    <div class="record" aria-hidden="true">
+      <span class="record-core"></span><span class="track track-one"></span><span class="track track-two"></span>
+    </div>
+    <div class="meter" aria-hidden="true">
+      @for (height of [16, 34, 52, 27, 63, 42, 20, 48, 31, 58, 38, 18]; track $index) {
+        <i [style.height.px]="height"></i>
+      }
+    </div>
+  </section>
+  <section class="content">
+    <div class="mobile-brand"><app-brand /></div>
+    <ng-content />
+  </section>
+</main>

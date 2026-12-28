@@ -2,6 +2,12 @@ AGENTS.md
 
 *.xlsx
 
+# Local settings and credentials
+.idea/
+.env
+.env.*
+!.env.example
+
 specs/
 
 # Local agent context and planning (public README remains versionable)
